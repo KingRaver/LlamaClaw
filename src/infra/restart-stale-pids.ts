@@ -10,6 +10,14 @@ const STALE_SIGKILL_WAIT_MS = 200;
 const restartLog = createSubsystemLogger("restart");
 let sleepSyncOverride: ((ms: number) => void) | null = null;
 
+function isGatewayProcessCommand(cmd: string | undefined): boolean {
+  if (!cmd) {
+    return false;
+  }
+  const normalized = cmd.toLowerCase();
+  return normalized.includes("llamaclaw") || normalized.includes("openclaw");
+}
+
 function sleepSync(ms: number): void {
   const timeoutMs = Math.max(0, Math.floor(ms));
   if (timeoutMs <= 0) {
@@ -51,7 +59,7 @@ export function findGatewayPidsOnPortSync(port: number): number[] {
   let currentCmd: string | undefined;
   for (const line of res.stdout.split(/\r?\n/).filter(Boolean)) {
     if (line.startsWith("p")) {
-      if (currentPid != null && currentCmd && currentCmd.toLowerCase().includes("llamaclaw") || currentCmd.toLowerCase().includes("openclaw")) {
+      if (currentPid != null && isGatewayProcessCommand(currentCmd)) {
         pids.push(currentPid);
       }
       const parsed = Number.parseInt(line.slice(1), 10);
@@ -61,7 +69,7 @@ export function findGatewayPidsOnPortSync(port: number): number[] {
       currentCmd = line.slice(1);
     }
   }
-  if (currentPid != null && currentCmd && currentCmd.toLowerCase().includes("llamaclaw") || currentCmd.toLowerCase().includes("openclaw")) {
+  if (currentPid != null && isGatewayProcessCommand(currentCmd)) {
     pids.push(currentPid);
   }
   return pids.filter((pid) => pid !== process.pid);
