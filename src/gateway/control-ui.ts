@@ -28,6 +28,7 @@ import {
 } from "./control-ui-shared.js";
 
 const ROOT_PREFIX = "/";
+const GATEWAY_PROBE_PATHS = new Set(["/health", "/healthz", "/ready", "/readyz"]);
 
 export type ControlUiRequestOptions = {
   basePath?: string;
@@ -279,6 +280,9 @@ export function handleControlUiHttpRequest(
   const url = new URL(urlRaw, "http://localhost");
   const basePath = normalizeControlUiBasePath(opts?.basePath);
   const pathname = url.pathname;
+  if (!basePath && GATEWAY_PROBE_PATHS.has(pathname)) {
+    return false;
+  }
   const route = classifyControlUiRequest({
     basePath,
     pathname,
