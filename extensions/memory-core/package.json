@@ -1,13 +1,13 @@
 {
-  "name": "@openclaw/memory-core",
+  "name": "@llamaclaw/memory-core",
   "version": "2026.3.2",
   "private": true,
   "description": "OpenClaw core memory search plugin",
   "type": "module",
   "peerDependencies": {
-    "openclaw": ">=2026.1.26"
+    "llamaclaw": ">=2026.1.26"
   },
-  "openclaw": {
+  "llamaclaw": {
     "extensions": [
       "./index.ts"
     ]

@@ -15,7 +15,7 @@ describe("skills-cli (e2e)", () => {
   beforeAll(() => {
     envSnapshot = captureEnv(["OPENCLAW_BUNDLED_SKILLS_DIR"]);
     tempWorkspaceDir = fs.mkdtempSync(path.join(os.tmpdir(), "openclaw-skills-test-"));
-    tempBundledDir = fs.mkdtempSync(path.join(os.tmpdir(), "openclaw-bundled-skills-test-"));
+    tempBundledDir = fs.mkdtempSync(path.join(os.tmpdir(), "llamaclaw-bundled-skills-test-"));
     process.env.OPENCLAW_BUNDLED_SKILLS_DIR = tempBundledDir;
   });
 
@@ -36,7 +36,7 @@ describe("skills-cli (e2e)", () => {
         skill: {
           name: "peekaboo",
           description: "Capture UI screenshots",
-          source: "openclaw-bundled",
+          source: "llamaclaw-bundled",
           filePath: path.join(baseDir, "SKILL.md"),
           baseDir,
         } as SkillEntry["skill"],

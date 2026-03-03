@@ -1,4 +1,4 @@
-import type { AnyAgentTool, OpenClawPluginApi } from "openclaw/plugin-sdk";
+import type { AnyAgentTool, OpenClawPluginApi } from "llamaclaw/plugin-sdk";
 
 type ToolContextLike = {
   agentAccountId?: string;

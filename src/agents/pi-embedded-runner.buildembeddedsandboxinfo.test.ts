@@ -7,7 +7,7 @@ function createSandboxContext(overrides?: Partial<SandboxContext>): SandboxConte
     enabled: true,
     sessionKey: "session:test",
     workspaceDir: "/tmp/openclaw-sandbox",
-    agentWorkspaceDir: "/tmp/openclaw-workspace",
+    agentWorkspaceDir: "/tmp/llamaclaw-workspace",
     workspaceAccess: "none",
     containerName: "openclaw-sbx-test",
     containerWorkdir: "/workspace",

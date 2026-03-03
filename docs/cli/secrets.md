@@ -1,5 +1,5 @@
 ---
-summary: "CLI reference for `openclaw secrets` (reload, audit, configure, apply)"
+summary: "CLI reference for `llamaclaw secrets` (reload, audit, configure, apply)"
 read_when:
   - Re-resolving secret refs at runtime
   - Auditing plaintext residues and unresolved refs
@@ -7,9 +7,9 @@ read_when:
 title: "secrets"
 ---
 
-# `openclaw secrets`
+# `llamaclaw secrets`
 
-Use `openclaw secrets` to migrate credentials from plaintext to SecretRefs and keep the active secrets runtime healthy.
+Use `llamaclaw secrets` to migrate credentials from plaintext to SecretRefs and keep the active secrets runtime healthy.
 
 Command roles:
 
@@ -21,12 +21,12 @@ Command roles:
 Recommended operator loop:
 
 ```bash
-openclaw secrets audit --check
-openclaw secrets configure
-openclaw secrets apply --from /tmp/openclaw-secrets-plan.json --dry-run
-openclaw secrets apply --from /tmp/openclaw-secrets-plan.json
-openclaw secrets audit --check
-openclaw secrets reload
+llamaclaw secrets audit --check
+llamaclaw secrets configure
+llamaclaw secrets apply --from /tmp/openclaw-secrets-plan.json --dry-run
+llamaclaw secrets apply --from /tmp/openclaw-secrets-plan.json
+llamaclaw secrets audit --check
+llamaclaw secrets reload
 ```
 
 Exit code note for CI/gates:
@@ -43,8 +43,8 @@ Related:
 Re-resolve secret refs and atomically swap runtime snapshot.
 
 ```bash
-openclaw secrets reload
-openclaw secrets reload --json
+llamaclaw secrets reload
+llamaclaw secrets reload --json
 ```
 
 Notes:
@@ -55,7 +55,7 @@ Notes:
 
 ## Audit
 
-Scan OpenClaw state for:
+Scan LlamaClaw state for:
 
 - plaintext secret storage
 - unresolved refs
@@ -63,9 +63,9 @@ Scan OpenClaw state for:
 - legacy residues (`auth.json`, OAuth out-of-scope notes)
 
 ```bash
-openclaw secrets audit
-openclaw secrets audit --check
-openclaw secrets audit --json
+llamaclaw secrets audit
+llamaclaw secrets audit --check
+llamaclaw secrets audit --json
 ```
 
 Exit behavior:
@@ -88,12 +88,12 @@ Report shape highlights:
 Build provider + SecretRef changes interactively, run preflight, and optionally apply:
 
 ```bash
-openclaw secrets configure
-openclaw secrets configure --plan-out /tmp/openclaw-secrets-plan.json
-openclaw secrets configure --apply --yes
-openclaw secrets configure --providers-only
-openclaw secrets configure --skip-provider-setup
-openclaw secrets configure --json
+llamaclaw secrets configure
+llamaclaw secrets configure --plan-out /tmp/openclaw-secrets-plan.json
+llamaclaw secrets configure --apply --yes
+llamaclaw secrets configure --providers-only
+llamaclaw secrets configure --skip-provider-setup
+llamaclaw secrets configure --json
 ```
 
 Flow:
@@ -129,9 +129,9 @@ Exec provider safety note:
 Apply or preflight a plan generated previously:
 
 ```bash
-openclaw secrets apply --from /tmp/openclaw-secrets-plan.json
-openclaw secrets apply --from /tmp/openclaw-secrets-plan.json --dry-run
-openclaw secrets apply --from /tmp/openclaw-secrets-plan.json --json
+llamaclaw secrets apply --from /tmp/openclaw-secrets-plan.json
+llamaclaw secrets apply --from /tmp/openclaw-secrets-plan.json --dry-run
+llamaclaw secrets apply --from /tmp/openclaw-secrets-plan.json --json
 ```
 
 Plan contract details (allowed target paths, validation rules, and failure semantics):
@@ -155,9 +155,9 @@ Safety comes from strict preflight + atomic-ish apply with best-effort in-memory
 
 ```bash
 # Audit first, then configure, then confirm clean:
-openclaw secrets audit --check
-openclaw secrets configure
-openclaw secrets audit --check
+llamaclaw secrets audit --check
+llamaclaw secrets configure
+llamaclaw secrets audit --check
 ```
 
 If `audit --check` still reports plaintext findings after a partial migration, verify you also migrated skill keys (`skills.entries.*.apiKey`) and any other reported target paths.

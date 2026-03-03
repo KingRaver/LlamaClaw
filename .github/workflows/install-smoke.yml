@@ -50,8 +50,8 @@ jobs:
 
       - name: Run root Dockerfile CLI smoke
         run: |
-          docker build -t openclaw-dockerfile-smoke:local -f Dockerfile .
-          docker run --rm --entrypoint sh openclaw-dockerfile-smoke:local -lc 'which openclaw && openclaw --version'
+          docker build -t llamaclaw-dockerfile-smoke:local -f Dockerfile .
+          docker run --rm --entrypoint sh llamaclaw-dockerfile-smoke:local -lc 'which llamaclaw && llamaclaw --version'
 
       - name: Run installer docker tests
         env:

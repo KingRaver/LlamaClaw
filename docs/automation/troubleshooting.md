@@ -14,28 +14,28 @@ Use this page for scheduler and delivery issues (`cron` + `heartbeat`).
 ## Command ladder
 
 ```bash
-openclaw status
-openclaw gateway status
-openclaw logs --follow
-openclaw doctor
-openclaw channels status --probe
+llamaclaw status
+llamaclaw gateway status
+llamaclaw logs --follow
+llamaclaw doctor
+llamaclaw channels status --probe
 ```
 
 Then run automation checks:
 
 ```bash
-openclaw cron status
-openclaw cron list
-openclaw system heartbeat last
+llamaclaw cron status
+llamaclaw cron list
+llamaclaw system heartbeat last
 ```
 
 ## Cron not firing
 
 ```bash
-openclaw cron status
-openclaw cron list
-openclaw cron runs --id <jobId> --limit 20
-openclaw logs --follow
+llamaclaw cron status
+llamaclaw cron list
+llamaclaw cron runs --id <jobId> --limit 20
+llamaclaw logs --follow
 ```
 
 Good output looks like:
@@ -53,10 +53,10 @@ Common signatures:
 ## Cron fired but no delivery
 
 ```bash
-openclaw cron runs --id <jobId> --limit 20
-openclaw cron list
-openclaw channels status --probe
-openclaw logs --follow
+llamaclaw cron runs --id <jobId> --limit 20
+llamaclaw cron list
+llamaclaw channels status --probe
+llamaclaw logs --follow
 ```
 
 Good output looks like:
@@ -74,10 +74,10 @@ Common signatures:
 ## Heartbeat suppressed or skipped
 
 ```bash
-openclaw system heartbeat last
-openclaw logs --follow
-openclaw config get agents.defaults.heartbeat
-openclaw channels status --probe
+llamaclaw system heartbeat last
+llamaclaw logs --follow
+llamaclaw config get agents.defaults.heartbeat
+llamaclaw channels status --probe
 ```
 
 Good output looks like:
@@ -95,11 +95,11 @@ Common signatures:
 ## Timezone and activeHours gotchas
 
 ```bash
-openclaw config get agents.defaults.heartbeat.activeHours
-openclaw config get agents.defaults.heartbeat.activeHours.timezone
-openclaw config get agents.defaults.userTimezone || echo "agents.defaults.userTimezone not set"
-openclaw cron list
-openclaw logs --follow
+llamaclaw config get agents.defaults.heartbeat.activeHours
+llamaclaw config get agents.defaults.heartbeat.activeHours.timezone
+llamaclaw config get agents.defaults.userTimezone || echo "agents.defaults.userTimezone not set"
+llamaclaw cron list
+llamaclaw logs --follow
 ```
 
 Quick rules:

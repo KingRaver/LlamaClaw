@@ -14,8 +14,8 @@ describe("buildCleanupPlan", () => {
     const tmpRoot = path.join(path.parse(process.cwd()).root, "tmp");
     const cfg = {
       agents: {
-        defaults: { workspace: path.join(tmpRoot, "openclaw-workspace-1") },
-        list: [{ workspace: path.join(tmpRoot, "openclaw-workspace-2") }],
+        defaults: { workspace: path.join(tmpRoot, "llamaclaw-workspace-1") },
+        list: [{ workspace: path.join(tmpRoot, "llamaclaw-workspace-2") }],
       },
     };
     const plan = buildCleanupPlan({
@@ -29,8 +29,8 @@ describe("buildCleanupPlan", () => {
     expect(plan.oauthInsideState).toBe(false);
     expect(new Set(plan.workspaceDirs)).toEqual(
       new Set([
-        path.join(tmpRoot, "openclaw-workspace-1"),
-        path.join(tmpRoot, "openclaw-workspace-2"),
+        path.join(tmpRoot, "llamaclaw-workspace-1"),
+        path.join(tmpRoot, "llamaclaw-workspace-2"),
       ]),
     );
   });
@@ -92,12 +92,12 @@ describe("cleanup path removals", () => {
 
   it("removes every workspace directory", async () => {
     const runtime = createRuntimeMock();
-    const workspaces = ["/tmp/openclaw-workspace-1", "/tmp/openclaw-workspace-2"];
+    const workspaces = ["/tmp/llamaclaw-workspace-1", "/tmp/llamaclaw-workspace-2"];
 
     await removeWorkspaceDirs(workspaces, runtime, { dryRun: true });
 
     const logs = runtime.log.mock.calls.map(([line]) => line);
-    expect(logs).toContain("[dry-run] remove /tmp/openclaw-workspace-1");
-    expect(logs).toContain("[dry-run] remove /tmp/openclaw-workspace-2");
+    expect(logs).toContain("[dry-run] remove /tmp/llamaclaw-workspace-1");
+    expect(logs).toContain("[dry-run] remove /tmp/llamaclaw-workspace-2");
   });
 });

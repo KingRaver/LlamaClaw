@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "ai.openclaw.android"
+    namespace = "ai.llamaclaw.android"
     compileSdk = 36
 
     sourceSets {
@@ -18,7 +18,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "ai.openclaw.android"
+        applicationId = "ai.llamaclaw.android"
         minSdk = 31
         targetSdk = 36
         versionCode = 202603010
@@ -87,7 +87,7 @@ androidComponents {
                 val versionName = output.versionName.orNull ?: "0"
                 val buildType = variant.buildType
 
-                val outputFileName = "openclaw-$versionName-$buildType.apk"
+                val outputFileName = "llamaclaw-$versionName-$buildType.apk"
                 output.outputFileName = outputFileName
             }
     }

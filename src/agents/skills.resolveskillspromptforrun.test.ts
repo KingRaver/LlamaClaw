@@ -17,7 +17,7 @@ describe("resolveSkillsPromptForRun", () => {
         description: "Demo",
         filePath: "/app/skills/demo-skill/SKILL.md",
         baseDir: "/app/skills/demo-skill",
-        source: "openclaw-bundled",
+        source: "llamaclaw-bundled",
         disableModelInvocation: false,
       },
       frontmatter: {},

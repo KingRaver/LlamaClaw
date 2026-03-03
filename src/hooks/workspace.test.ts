@@ -33,7 +33,7 @@ describe("hooks workspace", () => {
       ),
     );
 
-    const entries = loadHookEntriesFromDir({ dir: hooksRoot, source: "openclaw-workspace" });
+    const entries = loadHookEntriesFromDir({ dir: hooksRoot, source: "llamaclaw-workspace" });
     expect(entries.some((e) => e.hook.name === "outside")).toBe(false);
   });
 
@@ -63,7 +63,7 @@ describe("hooks workspace", () => {
       ),
     );
 
-    const entries = loadHookEntriesFromDir({ dir: hooksRoot, source: "openclaw-workspace" });
+    const entries = loadHookEntriesFromDir({ dir: hooksRoot, source: "llamaclaw-workspace" });
     expect(entries.some((e) => e.hook.name === "nested")).toBe(true);
   });
 
@@ -99,7 +99,7 @@ describe("hooks workspace", () => {
       ),
     );
 
-    const entries = loadHookEntriesFromDir({ dir: hooksRoot, source: "openclaw-workspace" });
+    const entries = loadHookEntriesFromDir({ dir: hooksRoot, source: "llamaclaw-workspace" });
     expect(entries.some((e) => e.hook.name === "outside")).toBe(false);
   });
 
@@ -131,7 +131,7 @@ describe("hooks workspace", () => {
       throw err;
     }
 
-    const entries = loadHookEntriesFromDir({ dir: hooksRoot, source: "openclaw-workspace" });
+    const entries = loadHookEntriesFromDir({ dir: hooksRoot, source: "llamaclaw-workspace" });
     expect(entries.some((e) => e.hook.name === "hardlink-hook")).toBe(false);
     expect(entries.some((e) => e.hook.name === "outside")).toBe(false);
   });
@@ -162,7 +162,7 @@ describe("hooks workspace", () => {
       throw err;
     }
 
-    const entries = loadHookEntriesFromDir({ dir: hooksRoot, source: "openclaw-workspace" });
+    const entries = loadHookEntriesFromDir({ dir: hooksRoot, source: "llamaclaw-workspace" });
     expect(entries.some((e) => e.hook.name === "hardlink-handler-hook")).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import type { OpenClawConfig } from "openclaw/plugin-sdk";
+import type { OpenClawConfig } from "llamaclaw/plugin-sdk";
 import { expect, vi } from "vitest";
 
 export function createMattermostTestConfig(): OpenClawConfig {

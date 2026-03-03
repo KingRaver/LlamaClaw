@@ -1,10 +1,10 @@
 {
-  "name": "@openclaw/imessage",
+  "name": "@llamaclaw/imessage",
   "version": "2026.3.2",
   "private": true,
   "description": "OpenClaw iMessage channel plugin",
   "type": "module",
-  "openclaw": {
+  "llamaclaw": {
     "extensions": [
       "./index.ts"
     ]

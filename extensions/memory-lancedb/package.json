@@ -1,5 +1,5 @@
 {
-  "name": "@openclaw/memory-lancedb",
+  "name": "@llamaclaw/memory-lancedb",
   "version": "2026.3.2",
   "private": true,
   "description": "OpenClaw LanceDB-backed long-term memory plugin with auto-recall/capture",
@@ -9,7 +9,7 @@
     "@sinclair/typebox": "0.34.48",
     "openai": "^6.25.0"
   },
-  "openclaw": {
+  "llamaclaw": {
     "extensions": [
       "./index.ts"
     ]

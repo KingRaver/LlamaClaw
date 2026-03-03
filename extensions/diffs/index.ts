@@ -1,6 +1,6 @@
 import path from "node:path";
-import type { OpenClawPluginApi } from "openclaw/plugin-sdk";
-import { resolvePreferredOpenClawTmpDir } from "openclaw/plugin-sdk";
+import type { OpenClawPluginApi } from "llamaclaw/plugin-sdk";
+import { resolvePreferredOpenClawTmpDir } from "llamaclaw/plugin-sdk";
 import {
   diffsPluginConfigSchema,
   resolveDiffsPluginDefaults,

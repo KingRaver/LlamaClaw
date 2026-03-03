@@ -1,5 +1,5 @@
 {
-  "name": "@openclaw/diagnostics-otel",
+  "name": "@llamaclaw/diagnostics-otel",
   "version": "2026.3.2",
   "description": "OpenClaw diagnostics OpenTelemetry exporter",
   "type": "module",
@@ -16,7 +16,7 @@
     "@opentelemetry/sdk-trace-base": "^2.5.1",
     "@opentelemetry/semantic-conventions": "^1.40.0"
   },
-  "openclaw": {
+  "llamaclaw": {
     "extensions": [
       "./index.ts"
     ]

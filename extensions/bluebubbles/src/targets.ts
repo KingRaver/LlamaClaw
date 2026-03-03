@@ -5,7 +5,7 @@ import {
   type ParsedChatTarget,
   resolveServicePrefixedAllowTarget,
   resolveServicePrefixedTarget,
-} from "openclaw/plugin-sdk";
+} from "llamaclaw/plugin-sdk";
 
 export type BlueBubblesService = "imessage" | "sms" | "auto";
 

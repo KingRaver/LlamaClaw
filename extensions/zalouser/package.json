@@ -1,5 +1,5 @@
 {
-  "name": "@openclaw/zalouser",
+  "name": "@llamaclaw/zalouser",
   "version": "2026.3.2",
   "description": "OpenClaw Zalo Personal Account plugin via native zca-js integration",
   "type": "module",
@@ -7,7 +7,7 @@
     "@sinclair/typebox": "0.34.48",
     "zca-js": "2.1.1"
   },
-  "openclaw": {
+  "llamaclaw": {
     "extensions": [
       "./index.ts"
     ],
@@ -25,7 +25,7 @@
       "quickstartAllowFrom": true
     },
     "install": {
-      "npmSpec": "@openclaw/zalouser",
+      "npmSpec": "@llamaclaw/zalouser",
       "localPath": "extensions/zalouser",
       "defaultChoice": "npm"
     }

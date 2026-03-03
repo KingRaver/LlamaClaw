@@ -1,5 +1,5 @@
 {
-  "name": "@openclaw/nostr",
+  "name": "@llamaclaw/nostr",
   "version": "2026.3.2",
   "description": "OpenClaw Nostr channel plugin for NIP-04 encrypted DMs",
   "type": "module",
@@ -7,7 +7,7 @@
     "nostr-tools": "^2.23.3",
     "zod": "^4.3.6"
   },
-  "openclaw": {
+  "llamaclaw": {
     "extensions": [
       "./index.ts"
     ],
@@ -22,7 +22,7 @@
       "quickstartAllowFrom": true
     },
     "install": {
-      "npmSpec": "@openclaw/nostr",
+      "npmSpec": "@llamaclaw/nostr",
       "localPath": "extensions/nostr",
       "defaultChoice": "npm"
     }

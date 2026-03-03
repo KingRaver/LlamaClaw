@@ -2,8 +2,8 @@ import {
   formatInboundFromLabel as formatInboundFromLabelShared,
   resolveThreadSessionKeys as resolveThreadSessionKeysShared,
   type OpenClawConfig,
-} from "openclaw/plugin-sdk";
-export { createDedupeCache, rawDataToString } from "openclaw/plugin-sdk";
+} from "llamaclaw/plugin-sdk";
+export { createDedupeCache, rawDataToString } from "llamaclaw/plugin-sdk";
 
 export type ResponsePrefixContext = {
   model?: string;

@@ -1,4 +1,4 @@
-import { resolveAllowlistMatchSimple, resolveEffectiveAllowFromLists } from "openclaw/plugin-sdk";
+import { resolveAllowlistMatchSimple, resolveEffectiveAllowFromLists } from "llamaclaw/plugin-sdk";
 
 export function normalizeMattermostAllowEntry(entry: string): string {
   const trimmed = entry.trim();

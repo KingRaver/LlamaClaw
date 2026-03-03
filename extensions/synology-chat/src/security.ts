@@ -3,7 +3,7 @@
  */
 
 import * as crypto from "node:crypto";
-import { createFixedWindowRateLimiter, type FixedWindowRateLimiter } from "openclaw/plugin-sdk";
+import { createFixedWindowRateLimiter, type FixedWindowRateLimiter } from "llamaclaw/plugin-sdk";
 
 export type DmAuthorizationResult =
   | { allowed: true }
