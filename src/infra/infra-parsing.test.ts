@@ -56,14 +56,26 @@ describe("infra parsing", () => {
       ).toBe(true);
     });
 
-    it("returns true for dist/entry.js when launched via openclaw.mjs wrapper", () => {
+    it("returns true for dist/entry.js when launched via llamaclaw.mjs wrapper", () => {
+      expect(
+        isMainModule({
+          currentFile: "/repo/dist/entry.js",
+          argv: ["node", "/repo/llamaclaw.mjs"],
+          cwd: "/repo",
+          env: {},
+          wrapperEntryPairs: [{ wrapperBasename: "llamaclaw.mjs", entryBasename: "entry.js" }],
+        }),
+      ).toBe(true);
+    });
+
+    it("returns true for dist/entry.js when launched via legacy openclaw.mjs wrapper", () => {
       expect(
         isMainModule({
           currentFile: "/repo/dist/entry.js",
           argv: ["node", "/repo/openclaw.mjs"],
           cwd: "/repo",
           env: {},
-          wrapperEntryPairs: [{ wrapperBasename: "llamaclaw.mjs", entryBasename: "entry.js" }],
+          wrapperEntryPairs: [{ wrapperBasename: "openclaw.mjs", entryBasename: "entry.js" }],
         }),
       ).toBe(true);
     });

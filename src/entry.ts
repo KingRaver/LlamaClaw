@@ -13,8 +13,14 @@ import { installProcessWarningFilter } from "./infra/warning-filter.js";
 import { attachChildProcessBridge } from "./process/child-process-bridge.js";
 
 const ENTRY_WRAPPER_PAIRS = [
+  // Current wrapper
+  { wrapperBasename: "llamaclaw.mjs", entryBasename: "entry.js" },
+  { wrapperBasename: "llamaclaw.mjs", entryBasename: "entry.mjs" },
+  // Legacy wrappers kept for compatibility with older package layouts/tools.
   { wrapperBasename: "openclaw.mjs", entryBasename: "entry.js" },
+  { wrapperBasename: "openclaw.mjs", entryBasename: "entry.mjs" },
   { wrapperBasename: "openclaw.js", entryBasename: "entry.js" },
+  { wrapperBasename: "openclaw.js", entryBasename: "entry.mjs" },
 ] as const;
 
 function shouldForceReadOnlyAuthStore(argv: string[]): boolean {
