@@ -18,20 +18,26 @@ describe("control-ui-origin-settings", () => {
     ]);
   });
 
+  it("also reads OPENCLAW_CONTROL_UI_ORIGINS values", () => {
+    const env = {
+      OPENCLAW_CONTROL_UI_ORIGINS: " https://railway.up.railway.app,https://control.example.com ",
+    } as NodeJS.ProcessEnv;
+    expect(readControlUiOriginsFromEnv(env)).toEqual([
+      "https://railway.up.railway.app",
+      "https://control.example.com",
+    ]);
+  });
+
   it("merges config + env origins with case-insensitive dedupe", () => {
     const config = {
       gateway: {
         controlUi: {
-          allowedOrigins: [
-            "https://control.example.com",
-            "https://control-ui.example.com",
-          ],
+          allowedOrigins: ["https://control.example.com", "https://control-ui.example.com"],
         },
       },
     } as OpenClawConfig;
     const env = {
-      LLAMACLAW_CONTROL_UI_ORIGINS:
-        "https://CONTROL-UI.EXAMPLE.COM,https://preview.example.com",
+      LLAMACLAW_CONTROL_UI_ORIGINS: "https://CONTROL-UI.EXAMPLE.COM,https://preview.example.com",
     } as NodeJS.ProcessEnv;
     expect(resolveControlUiAllowedOrigins({ config, env })).toEqual([
       "https://control.example.com",
@@ -43,6 +49,13 @@ describe("control-ui-origin-settings", () => {
   it("enables host-header origin fallback from env", () => {
     const env = {
       LLAMACLAW_DANGEROUSLY_ALLOW_HOST_HEADER_ORIGIN: "1",
+    } as NodeJS.ProcessEnv;
+    expect(resolveControlUiHostHeaderOriginFallback({ env })).toBe(true);
+  });
+
+  it("accepts OPENCLAW host-header fallback env alias", () => {
+    const env = {
+      OPENCLAW_DANGEROUSLY_ALLOW_HOST_HEADER_ORIGIN: "1",
     } as NodeJS.ProcessEnv;
     expect(resolveControlUiHostHeaderOriginFallback({ env })).toBe(true);
   });

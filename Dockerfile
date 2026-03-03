@@ -136,6 +136,6 @@ ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 # When PORT is set the gateway binds to 0.0.0.0:$PORT (lan mode) so the platform
 # health probe can reach it. Auth is required for non-loopback binds.
 HEALTHCHECK --interval=3m --timeout=10s --start-period=15s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:18789/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD node -e "const port=(process.env.PORT&&process.env.PORT.trim())||'18789';fetch('http://127.0.0.1:'+port+'/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 # Shell form so $PORT expansion works. exec replaces sh as PID 1 for signal forwarding.
 CMD ["sh", "-c", "exec node llamaclaw.mjs gateway --allow-unconfigured${PORT:+ --port ${PORT} --bind lan}"]
