@@ -33,10 +33,10 @@ export class ResizableDivider extends LitElement {
       bottom: 0;
     }
     :host(:hover) {
-      background: var(--accent, #007bff);
+      background: var(--accent, #8494ff);
     }
     :host(.dragging) {
-      background: var(--accent, #007bff);
+      background: var(--accent, #8494ff);
     }
   `;
 

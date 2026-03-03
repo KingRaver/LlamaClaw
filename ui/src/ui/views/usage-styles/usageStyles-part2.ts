@@ -100,7 +100,7 @@ export const usageStylesPart2 = `
     color: var(--text);
   }
   .chart-toggle .toggle-btn.active {
-    background: #ff4d4d;
+    background: #8494ff;
     color: white;
   }
   .chart-toggle.small .toggle-btn {
@@ -157,14 +157,14 @@ export const usageStylesPart2 = `
   .daily-bar {
     width: 100%;
     max-width: var(--bar-max-width, 32px);
-    background: #ff4d4d;
+    background: #8494ff;
     border-radius: 3px 3px 0 0;
     min-height: 2px;
     transition: all 0.15s;
     overflow: hidden;
   }
   .daily-bar-wrapper:hover .daily-bar {
-    background: #cc3d3d;
+    background: #7387ff;
   }
   .daily-bar-label {
     position: absolute;
@@ -233,7 +233,7 @@ export const usageStylesPart2 = `
     position: relative;
   }
   .cost-segment.output {
-    background: #ef4444;
+    background: #8494ff;
   }
   .cost-segment.input {
     background: #f59e0b;
@@ -270,7 +270,7 @@ export const usageStylesPart2 = `
     flex-shrink: 0;
   }
   .legend-dot.output {
-    background: #ef4444;
+    background: #8494ff;
   }
   .legend-dot.input {
     background: #f59e0b;
@@ -282,7 +282,7 @@ export const usageStylesPart2 = `
     background: #06b6d4;
   }
   .legend-dot.system {
-    background: #ff4d4d;
+    background: #8494ff;
   }
   .legend-dot.skills {
     background: #8b5cf6;
@@ -360,7 +360,7 @@ export const usageStylesPart2 = `
   }
   .session-bar-fill {
     height: 100%;
-    background: rgba(255, 77, 77, 0.7);
+    background: rgba(132, 148, 255, 0.7);
     border-radius: 4px;
     transition: width 0.3s ease;
   }
@@ -431,29 +431,29 @@ export const usageStylesPart2 = `
     fill: var(--muted);
   }
   .timeseries-svg .ts-area {
-    fill: #ff4d4d;
+    fill: #8494ff;
     fill-opacity: 0.1;
   }
   .timeseries-svg .ts-line {
     fill: none;
-    stroke: #ff4d4d;
+    stroke: #8494ff;
     stroke-width: 2;
   }
   .timeseries-svg .ts-dot {
-    fill: #ff4d4d;
+    fill: #8494ff;
     transition: r 0.15s, fill 0.15s;
   }
   .timeseries-svg .ts-dot:hover {
     r: 5;
   }
   .timeseries-svg .ts-bar {
-    fill: #ff4d4d;
+    fill: #8494ff;
     transition: fill 0.15s;
   }
   .timeseries-svg .ts-bar:hover {
-    fill: #cc3d3d;
+    fill: #7387ff;
   }
-  .timeseries-svg .ts-bar.output { fill: #ef4444; }
+  .timeseries-svg .ts-bar.output { fill: #8494ff; }
   .timeseries-svg .ts-bar.input { fill: #f59e0b; }
   .timeseries-svg .ts-bar.cache-write { fill: #10b981; }
   .timeseries-svg .ts-bar.cache-read { fill: #06b6d4; }
@@ -582,7 +582,7 @@ export const usageStylesPart2 = `
     transition: width 0.3s ease;
   }
   .context-segment.system {
-    background: #ff4d4d;
+    background: #8494ff;
   }
   .context-segment.skills {
     background: #8b5cf6;
