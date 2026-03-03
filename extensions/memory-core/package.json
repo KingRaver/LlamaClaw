@@ -4,8 +4,8 @@
   "private": true,
   "description": "OpenClaw core memory search plugin",
   "type": "module",
-  "peerDependencies": {
-    "llamaclaw": ">=2026.1.26"
+  "devDependencies": {
+    "llamaclaw": "workspace:*"
   },
   "llamaclaw": {
     "extensions": [
