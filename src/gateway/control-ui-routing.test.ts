@@ -22,6 +22,18 @@ describe("classifyControlUiRequest", () => {
     expect(classified).toEqual({ kind: "not-found" });
   });
 
+  it("falls through gateway probe paths when root-mounted", () => {
+    for (const pathname of ["/health", "/healthz", "/ready", "/readyz"]) {
+      const classified = classifyControlUiRequest({
+        basePath: "",
+        pathname,
+        search: "",
+        method: "GET",
+      });
+      expect(classified, pathname).toEqual({ kind: "not-control-ui" });
+    }
+  });
+
   it("returns method-not-allowed for basePath non-read methods", () => {
     const classified = classifyControlUiRequest({
       basePath: "/openclaw",
