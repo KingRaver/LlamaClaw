@@ -36,7 +36,7 @@ describe("MemoryIndexManager.readFile", () => {
 
   beforeEach(async () => {
     resetEmbeddingMocks();
-    workspaceDir = await fs.mkdtemp(path.join(os.tmpdir(), "openclaw-mem-read-"));
+    workspaceDir = await fs.mkdtemp(path.join(os.tmpdir(), "llamaclaw-mem-read-"));
     indexPath = path.join(workspaceDir, "index.sqlite");
     await fs.mkdir(path.join(workspaceDir, "memory"), { recursive: true });
   });

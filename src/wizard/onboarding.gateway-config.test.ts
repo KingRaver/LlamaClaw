@@ -93,9 +93,9 @@ describe("configureGatewayForOnboarding", () => {
     expect(result.nextConfig.gateway?.nodes?.denyCommands).toEqual(DEFAULT_DANGEROUS_NODE_COMMANDS);
   });
 
-  it("prefers OPENCLAW_GATEWAY_TOKEN during quickstart token setup", async () => {
-    const prevToken = process.env.OPENCLAW_GATEWAY_TOKEN;
-    process.env.OPENCLAW_GATEWAY_TOKEN = "token-from-env";
+  it("prefers LLAMACLAW_GATEWAY_TOKEN during quickstart token setup", async () => {
+    const prevToken = process.env.LLAMACLAW_GATEWAY_TOKEN;
+    process.env.LLAMACLAW_GATEWAY_TOKEN = "token-from-env";
     mocks.randomToken.mockReturnValue("generated-token");
     mocks.randomToken.mockClear();
 
@@ -108,9 +108,9 @@ describe("configureGatewayForOnboarding", () => {
       expect(result.settings.gatewayToken).toBe("token-from-env");
     } finally {
       if (prevToken === undefined) {
-        delete process.env.OPENCLAW_GATEWAY_TOKEN;
+        delete process.env.LLAMACLAW_GATEWAY_TOKEN;
       } else {
-        process.env.OPENCLAW_GATEWAY_TOKEN = prevToken;
+        process.env.LLAMACLAW_GATEWAY_TOKEN = prevToken;
       }
     }
   });

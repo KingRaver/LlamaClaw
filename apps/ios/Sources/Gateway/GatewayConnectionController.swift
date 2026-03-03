@@ -6,7 +6,7 @@ import CryptoKit
 import EventKit
 import Foundation
 import Darwin
-import OpenClawKit
+import LlamaClawKit
 import Network
 import Observation
 import Photos
@@ -754,7 +754,7 @@ final class GatewayConnectionController {
         if manualClientId?.isEmpty == false {
             return manualClientId!
         }
-        return "openclaw-ios"
+        return "llamaclaw-ios"
     }
 
     private func resolveManualPort(host: String, port: Int, useTLS: Bool) -> Int? {
@@ -784,32 +784,32 @@ final class GatewayConnectionController {
     }
 
     private func currentCaps() -> [String] {
-        var caps = [OpenClawCapability.canvas.rawValue, OpenClawCapability.screen.rawValue]
+        var caps = [LlamaClawCapability.canvas.rawValue, LlamaClawCapability.screen.rawValue]
 
         // Default-on: if the key doesn't exist yet, treat it as enabled.
         let cameraEnabled =
             UserDefaults.standard.object(forKey: "camera.enabled") == nil
                 ? true
                 : UserDefaults.standard.bool(forKey: "camera.enabled")
-        if cameraEnabled { caps.append(OpenClawCapability.camera.rawValue) }
+        if cameraEnabled { caps.append(LlamaClawCapability.camera.rawValue) }
 
         let voiceWakeEnabled = UserDefaults.standard.bool(forKey: VoiceWakePreferences.enabledKey)
-        if voiceWakeEnabled { caps.append(OpenClawCapability.voiceWake.rawValue) }
+        if voiceWakeEnabled { caps.append(LlamaClawCapability.voiceWake.rawValue) }
 
         let locationModeRaw = UserDefaults.standard.string(forKey: "location.enabledMode") ?? "off"
-        let locationMode = OpenClawLocationMode(rawValue: locationModeRaw) ?? .off
-        if locationMode != .off { caps.append(OpenClawCapability.location.rawValue) }
+        let locationMode = LlamaClawLocationMode(rawValue: locationModeRaw) ?? .off
+        if locationMode != .off { caps.append(LlamaClawCapability.location.rawValue) }
 
-        caps.append(OpenClawCapability.device.rawValue)
+        caps.append(LlamaClawCapability.device.rawValue)
         if WatchMessagingService.isSupportedOnDevice() {
-            caps.append(OpenClawCapability.watch.rawValue)
+            caps.append(LlamaClawCapability.watch.rawValue)
         }
-        caps.append(OpenClawCapability.photos.rawValue)
-        caps.append(OpenClawCapability.contacts.rawValue)
-        caps.append(OpenClawCapability.calendar.rawValue)
-        caps.append(OpenClawCapability.reminders.rawValue)
+        caps.append(LlamaClawCapability.photos.rawValue)
+        caps.append(LlamaClawCapability.contacts.rawValue)
+        caps.append(LlamaClawCapability.calendar.rawValue)
+        caps.append(LlamaClawCapability.reminders.rawValue)
         if Self.motionAvailable() {
-            caps.append(OpenClawCapability.motion.rawValue)
+            caps.append(LlamaClawCapability.motion.rawValue)
         }
 
         return caps
@@ -817,58 +817,58 @@ final class GatewayConnectionController {
 
     private func currentCommands() -> [String] {
         var commands: [String] = [
-            OpenClawCanvasCommand.present.rawValue,
-            OpenClawCanvasCommand.hide.rawValue,
-            OpenClawCanvasCommand.navigate.rawValue,
-            OpenClawCanvasCommand.evalJS.rawValue,
-            OpenClawCanvasCommand.snapshot.rawValue,
-            OpenClawCanvasA2UICommand.push.rawValue,
-            OpenClawCanvasA2UICommand.pushJSONL.rawValue,
-            OpenClawCanvasA2UICommand.reset.rawValue,
-            OpenClawScreenCommand.record.rawValue,
-            OpenClawSystemCommand.notify.rawValue,
-            OpenClawChatCommand.push.rawValue,
-            OpenClawTalkCommand.pttStart.rawValue,
-            OpenClawTalkCommand.pttStop.rawValue,
-            OpenClawTalkCommand.pttCancel.rawValue,
-            OpenClawTalkCommand.pttOnce.rawValue,
+            LlamaClawCanvasCommand.present.rawValue,
+            LlamaClawCanvasCommand.hide.rawValue,
+            LlamaClawCanvasCommand.navigate.rawValue,
+            LlamaClawCanvasCommand.evalJS.rawValue,
+            LlamaClawCanvasCommand.snapshot.rawValue,
+            LlamaClawCanvasA2UICommand.push.rawValue,
+            LlamaClawCanvasA2UICommand.pushJSONL.rawValue,
+            LlamaClawCanvasA2UICommand.reset.rawValue,
+            LlamaClawScreenCommand.record.rawValue,
+            LlamaClawSystemCommand.notify.rawValue,
+            LlamaClawChatCommand.push.rawValue,
+            LlamaClawTalkCommand.pttStart.rawValue,
+            LlamaClawTalkCommand.pttStop.rawValue,
+            LlamaClawTalkCommand.pttCancel.rawValue,
+            LlamaClawTalkCommand.pttOnce.rawValue,
         ]
 
         let caps = Set(self.currentCaps())
-        if caps.contains(OpenClawCapability.camera.rawValue) {
-            commands.append(OpenClawCameraCommand.list.rawValue)
-            commands.append(OpenClawCameraCommand.snap.rawValue)
-            commands.append(OpenClawCameraCommand.clip.rawValue)
+        if caps.contains(LlamaClawCapability.camera.rawValue) {
+            commands.append(LlamaClawCameraCommand.list.rawValue)
+            commands.append(LlamaClawCameraCommand.snap.rawValue)
+            commands.append(LlamaClawCameraCommand.clip.rawValue)
         }
-        if caps.contains(OpenClawCapability.location.rawValue) {
-            commands.append(OpenClawLocationCommand.get.rawValue)
+        if caps.contains(LlamaClawCapability.location.rawValue) {
+            commands.append(LlamaClawLocationCommand.get.rawValue)
         }
-        if caps.contains(OpenClawCapability.device.rawValue) {
-            commands.append(OpenClawDeviceCommand.status.rawValue)
-            commands.append(OpenClawDeviceCommand.info.rawValue)
+        if caps.contains(LlamaClawCapability.device.rawValue) {
+            commands.append(LlamaClawDeviceCommand.status.rawValue)
+            commands.append(LlamaClawDeviceCommand.info.rawValue)
         }
-        if caps.contains(OpenClawCapability.watch.rawValue) {
-            commands.append(OpenClawWatchCommand.status.rawValue)
-            commands.append(OpenClawWatchCommand.notify.rawValue)
+        if caps.contains(LlamaClawCapability.watch.rawValue) {
+            commands.append(LlamaClawWatchCommand.status.rawValue)
+            commands.append(LlamaClawWatchCommand.notify.rawValue)
         }
-        if caps.contains(OpenClawCapability.photos.rawValue) {
-            commands.append(OpenClawPhotosCommand.latest.rawValue)
+        if caps.contains(LlamaClawCapability.photos.rawValue) {
+            commands.append(LlamaClawPhotosCommand.latest.rawValue)
         }
-        if caps.contains(OpenClawCapability.contacts.rawValue) {
-            commands.append(OpenClawContactsCommand.search.rawValue)
-            commands.append(OpenClawContactsCommand.add.rawValue)
+        if caps.contains(LlamaClawCapability.contacts.rawValue) {
+            commands.append(LlamaClawContactsCommand.search.rawValue)
+            commands.append(LlamaClawContactsCommand.add.rawValue)
         }
-        if caps.contains(OpenClawCapability.calendar.rawValue) {
-            commands.append(OpenClawCalendarCommand.events.rawValue)
-            commands.append(OpenClawCalendarCommand.add.rawValue)
+        if caps.contains(LlamaClawCapability.calendar.rawValue) {
+            commands.append(LlamaClawCalendarCommand.events.rawValue)
+            commands.append(LlamaClawCalendarCommand.add.rawValue)
         }
-        if caps.contains(OpenClawCapability.reminders.rawValue) {
-            commands.append(OpenClawRemindersCommand.list.rawValue)
-            commands.append(OpenClawRemindersCommand.add.rawValue)
+        if caps.contains(LlamaClawCapability.reminders.rawValue) {
+            commands.append(LlamaClawRemindersCommand.list.rawValue)
+            commands.append(LlamaClawRemindersCommand.add.rawValue)
         }
-        if caps.contains(OpenClawCapability.motion.rawValue) {
-            commands.append(OpenClawMotionCommand.activity.rawValue)
-            commands.append(OpenClawMotionCommand.pedometer.rawValue)
+        if caps.contains(LlamaClawCapability.motion.rawValue) {
+            commands.append(LlamaClawMotionCommand.activity.rawValue)
+            commands.append(LlamaClawMotionCommand.pedometer.rawValue)
         }
 
         return commands

@@ -137,7 +137,7 @@ describe("QmdMemoryManager", () => {
       fs.mkdir(workspaceDir, { recursive: true }),
       fs.mkdir(stateDir, { recursive: true }),
     ]);
-    process.env.OPENCLAW_STATE_DIR = stateDir;
+    process.env.LLAMACLAW_STATE_DIR = stateDir;
     cfg = {
       agents: {
         list: [{ id: agentId, default: true, workspace: workspaceDir }],
@@ -155,7 +155,7 @@ describe("QmdMemoryManager", () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    delete process.env.OPENCLAW_STATE_DIR;
+    delete process.env.LLAMACLAW_STATE_DIR;
     delete (globalThis as Record<string, unknown>).__openclawMcporterDaemonStart;
     delete (globalThis as Record<string, unknown>).__openclawMcporterColdStartWarned;
   });

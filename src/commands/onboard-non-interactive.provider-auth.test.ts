@@ -83,16 +83,16 @@ async function withOnboardEnv(
     await withEnvAsync(
       {
         HOME: tempHome,
-        OPENCLAW_STATE_DIR: tempHome,
-        OPENCLAW_CONFIG_PATH: configPath,
-        OPENCLAW_SKIP_CHANNELS: "1",
-        OPENCLAW_SKIP_GMAIL_WATCHER: "1",
-        OPENCLAW_SKIP_CRON: "1",
-        OPENCLAW_SKIP_CANVAS_HOST: "1",
-        OPENCLAW_GATEWAY_TOKEN: undefined,
-        OPENCLAW_GATEWAY_PASSWORD: undefined,
+        LLAMACLAW_STATE_DIR: tempHome,
+        LLAMACLAW_CONFIG_PATH: configPath,
+        LLAMACLAW_SKIP_CHANNELS: "1",
+        LLAMACLAW_SKIP_GMAIL_WATCHER: "1",
+        LLAMACLAW_SKIP_CRON: "1",
+        LLAMACLAW_SKIP_CANVAS_HOST: "1",
+        LLAMACLAW_GATEWAY_TOKEN: undefined,
+        LLAMACLAW_GATEWAY_PASSWORD: undefined,
         CUSTOM_API_KEY: undefined,
-        OPENCLAW_DISABLE_CONFIG_CACHE: "1",
+        LLAMACLAW_DISABLE_CONFIG_CACHE: "1",
       },
       async () => {
         await run({ configPath, runtime });

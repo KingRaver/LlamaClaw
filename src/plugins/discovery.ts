@@ -595,7 +595,10 @@ export function discoverOpenClawPlugins(params: {
   }
   if (workspaceDir) {
     const workspaceRoot = resolveUserPath(workspaceDir);
-    const workspaceExtDirs = [path.join(workspaceRoot, ".openclaw", "extensions")];
+    const workspaceExtDirs = [
+      path.join(workspaceRoot, ".llamaclaw", "extensions"),
+      path.join(workspaceRoot, ".openclaw", "extensions"), // legacy fallback
+    ];
     for (const dir of workspaceExtDirs) {
       discoverInDirectory({
         dir,

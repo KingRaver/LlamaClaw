@@ -1,5 +1,5 @@
 import Testing
-@testable import OpenClaw
+@testable import LlamaClaw
 
 @MainActor
 @Suite struct TalkModeConfigParsingTests {

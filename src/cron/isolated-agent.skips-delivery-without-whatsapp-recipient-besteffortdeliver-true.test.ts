@@ -30,13 +30,13 @@ async function withTempHome<T>(fn: (home: string) => Promise<T>): Promise<T> {
     USERPROFILE: process.env.USERPROFILE,
     HOMEDRIVE: process.env.HOMEDRIVE,
     HOMEPATH: process.env.HOMEPATH,
-    OPENCLAW_HOME: process.env.OPENCLAW_HOME,
-    OPENCLAW_STATE_DIR: process.env.OPENCLAW_STATE_DIR,
+    LLAMACLAW_HOME: process.env.LLAMACLAW_HOME,
+    LLAMACLAW_STATE_DIR: process.env.LLAMACLAW_STATE_DIR,
   };
   process.env.HOME = home;
   process.env.USERPROFILE = home;
-  delete process.env.OPENCLAW_HOME;
-  process.env.OPENCLAW_STATE_DIR = path.join(home, ".openclaw");
+  delete process.env.LLAMACLAW_HOME;
+  process.env.LLAMACLAW_STATE_DIR = path.join(home, ".openclaw");
 
   if (process.platform === "win32") {
     const driveMatch = home.match(/^([A-Za-z]:)(.*)$/);
@@ -61,8 +61,8 @@ async function withTempHome<T>(fn: (home: string) => Promise<T>): Promise<T> {
     restoreKey("USERPROFILE");
     restoreKey("HOMEDRIVE");
     restoreKey("HOMEPATH");
-    restoreKey("OPENCLAW_HOME");
-    restoreKey("OPENCLAW_STATE_DIR");
+    restoreKey("LLAMACLAW_HOME");
+    restoreKey("LLAMACLAW_STATE_DIR");
   }
 }
 

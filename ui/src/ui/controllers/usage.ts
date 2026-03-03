@@ -30,7 +30,8 @@ type UsageDateInterpretationParams = {
   utcOffset?: string;
 };
 
-const LEGACY_USAGE_DATE_PARAMS_STORAGE_KEY = "openclaw.control.usage.date-params.v1";
+const LEGACY_USAGE_DATE_PARAMS_STORAGE_KEY = "llamaclaw.control.usage.date-params.v1";
+const LEGACY_USAGE_DATE_PARAMS_OLD_STORAGE_KEY = "openclaw.control.usage.date-params.v1";
 const LEGACY_USAGE_DATE_PARAMS_DEFAULT_GATEWAY_KEY = "__default__";
 const LEGACY_USAGE_DATE_PARAMS_MODE_RE = /unexpected property ['"]mode['"]/i;
 const LEGACY_USAGE_DATE_PARAMS_OFFSET_RE = /unexpected property ['"]utcoffset['"]/i;
@@ -55,6 +56,14 @@ function loadLegacyUsageDateParamsCache(): Set<string> {
     return new Set<string>();
   }
   try {
+    // Migrate from legacy key on first load.
+    if (storage.getItem(LEGACY_USAGE_DATE_PARAMS_STORAGE_KEY) === null) {
+      const old = storage.getItem(LEGACY_USAGE_DATE_PARAMS_OLD_STORAGE_KEY);
+      if (old !== null) {
+        storage.setItem(LEGACY_USAGE_DATE_PARAMS_STORAGE_KEY, old);
+        storage.removeItem(LEGACY_USAGE_DATE_PARAMS_OLD_STORAGE_KEY);
+      }
+    }
     const raw = storage.getItem(LEGACY_USAGE_DATE_PARAMS_STORAGE_KEY);
     if (!raw) {
       return new Set<string>();

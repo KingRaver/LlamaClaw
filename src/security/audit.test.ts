@@ -166,7 +166,7 @@ describe("security audit", () => {
     await fs.rm(credentialsDir, { recursive: true, force: true });
     await fs.mkdir(credentialsDir, { recursive: true, mode: 0o700 });
     await withEnvAsync(
-      { OPENCLAW_STATE_DIR: channelSecurityStateDir },
+      { LLAMACLAW_STATE_DIR: channelSecurityStateDir },
       async () => await fn(channelSecurityStateDir),
     );
   };
@@ -258,10 +258,10 @@ description: test skill
 
   it("flags non-loopback bind without auth as critical", async () => {
     // Clear env tokens so resolveGatewayAuth defaults to mode=none
-    const prevToken = process.env.OPENCLAW_GATEWAY_TOKEN;
-    const prevPassword = process.env.OPENCLAW_GATEWAY_PASSWORD;
-    delete process.env.OPENCLAW_GATEWAY_TOKEN;
-    delete process.env.OPENCLAW_GATEWAY_PASSWORD;
+    const prevToken = process.env.LLAMACLAW_GATEWAY_TOKEN;
+    const prevPassword = process.env.LLAMACLAW_GATEWAY_PASSWORD;
+    delete process.env.LLAMACLAW_GATEWAY_TOKEN;
+    delete process.env.LLAMACLAW_GATEWAY_PASSWORD;
 
     try {
       const cfg: OpenClawConfig = {
@@ -277,14 +277,14 @@ description: test skill
     } finally {
       // Restore env
       if (prevToken === undefined) {
-        delete process.env.OPENCLAW_GATEWAY_TOKEN;
+        delete process.env.LLAMACLAW_GATEWAY_TOKEN;
       } else {
-        process.env.OPENCLAW_GATEWAY_TOKEN = prevToken;
+        process.env.LLAMACLAW_GATEWAY_TOKEN = prevToken;
       }
       if (prevPassword === undefined) {
-        delete process.env.OPENCLAW_GATEWAY_PASSWORD;
+        delete process.env.LLAMACLAW_GATEWAY_PASSWORD;
       } else {
-        process.env.OPENCLAW_GATEWAY_PASSWORD = prevPassword;
+        process.env.LLAMACLAW_GATEWAY_PASSWORD = prevPassword;
       }
     }
   });
@@ -2176,8 +2176,8 @@ description: test skill
   });
 
   it("flags hooks token reuse of the gateway env token as critical", async () => {
-    const prevToken = process.env.OPENCLAW_GATEWAY_TOKEN;
-    process.env.OPENCLAW_GATEWAY_TOKEN = "shared-gateway-token-1234567890";
+    const prevToken = process.env.LLAMACLAW_GATEWAY_TOKEN;
+    process.env.LLAMACLAW_GATEWAY_TOKEN = "shared-gateway-token-1234567890";
     const cfg: OpenClawConfig = {
       hooks: { enabled: true, token: "shared-gateway-token-1234567890" },
     };
@@ -2187,9 +2187,9 @@ description: test skill
       expectFinding(res, "hooks.token_reuse_gateway_token", "critical");
     } finally {
       if (prevToken === undefined) {
-        delete process.env.OPENCLAW_GATEWAY_TOKEN;
+        delete process.env.LLAMACLAW_GATEWAY_TOKEN;
       } else {
-        process.env.OPENCLAW_GATEWAY_TOKEN = prevToken;
+        process.env.LLAMACLAW_GATEWAY_TOKEN = prevToken;
       }
     }
   });
@@ -2881,10 +2881,10 @@ description: test skill
     const makeProbeEnv = (env?: { token?: string; password?: string }) => {
       const probeEnv: NodeJS.ProcessEnv = {};
       if (env?.token !== undefined) {
-        probeEnv.OPENCLAW_GATEWAY_TOKEN = env.token;
+        probeEnv.LLAMACLAW_GATEWAY_TOKEN = env.token;
       }
       if (env?.password !== undefined) {
-        probeEnv.OPENCLAW_GATEWAY_PASSWORD = env.password;
+        probeEnv.LLAMACLAW_GATEWAY_PASSWORD = env.password;
       }
       return probeEnv;
     };

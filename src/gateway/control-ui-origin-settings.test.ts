@@ -7,9 +7,9 @@ import {
 } from "./control-ui-origin-settings.js";
 
 describe("control-ui-origin-settings", () => {
-  it("reads comma-separated OPENCLAW_CONTROL_UI_ORIGINS values", () => {
+  it("reads comma-separated LLAMACLAW_CONTROL_UI_ORIGINS values", () => {
     const env = {
-      OPENCLAW_CONTROL_UI_ORIGINS:
+      LLAMACLAW_CONTROL_UI_ORIGINS:
         " https://control-ui.example.com,https://control.example.com ,,https://CONTROL.example.com ",
     } as NodeJS.ProcessEnv;
     expect(readControlUiOriginsFromEnv(env)).toEqual([
@@ -30,7 +30,7 @@ describe("control-ui-origin-settings", () => {
       },
     } as OpenClawConfig;
     const env = {
-      OPENCLAW_CONTROL_UI_ORIGINS:
+      LLAMACLAW_CONTROL_UI_ORIGINS:
         "https://CONTROL-UI.EXAMPLE.COM,https://preview.example.com",
     } as NodeJS.ProcessEnv;
     expect(resolveControlUiAllowedOrigins({ config, env })).toEqual([
@@ -42,7 +42,7 @@ describe("control-ui-origin-settings", () => {
 
   it("enables host-header origin fallback from env", () => {
     const env = {
-      OPENCLAW_DANGEROUSLY_ALLOW_HOST_HEADER_ORIGIN: "1",
+      LLAMACLAW_DANGEROUSLY_ALLOW_HOST_HEADER_ORIGIN: "1",
     } as NodeJS.ProcessEnv;
     expect(resolveControlUiHostHeaderOriginFallback({ env })).toBe(true);
   });

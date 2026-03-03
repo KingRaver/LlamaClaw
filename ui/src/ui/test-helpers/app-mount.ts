@@ -4,7 +4,7 @@ import type { OpenClawApp } from "../app.ts";
 
 export function mountApp(pathname: string) {
   window.history.replaceState({}, "", pathname);
-  const app = document.createElement("openclaw-app") as OpenClawApp;
+  const app = document.createElement("llamaclaw-app") as OpenClawApp;
   app.connect = () => {
     // no-op: avoid real gateway WS connections in browser tests
   };
@@ -14,13 +14,13 @@ export function mountApp(pathname: string) {
 
 export function registerAppMountHooks() {
   beforeEach(() => {
-    window.__OPENCLAW_CONTROL_UI_BASE_PATH__ = undefined;
+    window.__LLAMACLAW_CONTROL_UI_BASE_PATH__ = undefined;
     localStorage.clear();
     document.body.innerHTML = "";
   });
 
   afterEach(() => {
-    window.__OPENCLAW_CONTROL_UI_BASE_PATH__ = undefined;
+    window.__LLAMACLAW_CONTROL_UI_BASE_PATH__ = undefined;
     localStorage.clear();
     document.body.innerHTML = "";
   });

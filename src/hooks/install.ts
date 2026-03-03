@@ -332,7 +332,7 @@ export async function installHooksFromArchive(params: {
 
   return await withExtractedArchiveRoot({
     archivePath,
-    tempDirPrefix: "openclaw-hook-",
+    tempDirPrefix: "llamaclaw-hook-",
     timeoutMs,
     logger,
     onExtracted: async (rootDir) => {
@@ -382,7 +382,7 @@ export async function installHooksFromNpmSpec(params: {
 
   logger.info?.(`Downloading ${spec}…`);
   const flowResult = await installFromNpmSpecArchiveWithInstaller({
-    tempDirPrefix: "openclaw-hook-pack-",
+    tempDirPrefix: "llamaclaw-hook-pack-",
     spec,
     timeoutMs,
     expectedIntegrity: params.expectedIntegrity,

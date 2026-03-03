@@ -15,7 +15,8 @@ export function resolveEffectiveHomeDir(
 }
 
 function resolveRawHomeDir(env: NodeJS.ProcessEnv, homedir: () => string): string | undefined {
-  const explicitHome = normalize(env.OPENCLAW_HOME);
+  // Prefer LLAMACLAW_HOME; fall back to legacy OPENCLAW_HOME.
+  const explicitHome = normalize(env.LLAMACLAW_HOME) ?? normalize(env.OPENCLAW_HOME);
   if (explicitHome) {
     if (explicitHome === "~" || explicitHome.startsWith("~/") || explicitHome.startsWith("~\\")) {
       const fallbackHome =

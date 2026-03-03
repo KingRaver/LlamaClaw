@@ -4,7 +4,7 @@ import { renderWideAreaGatewayZoneText } from "./widearea-dns.js";
 describe("wide-area DNS-SD zone rendering", () => {
   it("renders a zone with gateway PTR/SRV/TXT records", () => {
     const txt = renderWideAreaGatewayZoneText({
-      domain: "openclaw.internal.",
+      domain: "llamaclaw.internal.",
       serial: 2025121701,
       gatewayPort: 18789,
       displayName: "Mac Studio (OpenClaw)",
@@ -29,7 +29,7 @@ describe("wide-area DNS-SD zone rendering", () => {
 
   it("includes tailnetDns when provided", () => {
     const txt = renderWideAreaGatewayZoneText({
-      domain: "openclaw.internal.",
+      domain: "llamaclaw.internal.",
       serial: 2025121701,
       gatewayPort: 18789,
       displayName: "Mac Studio (OpenClaw)",

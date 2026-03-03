@@ -49,7 +49,7 @@ describe("installFromNpmSpecArchive", () => {
     }) => Promise<{ ok: boolean; [k: string]: unknown }>;
   }) =>
     await installFromNpmSpecArchive({
-      tempDirPrefix: "openclaw-test-",
+      tempDirPrefix: "llamaclaw-test-",
       spec: baseSpec,
       timeoutMs: 1000,
       expectedIntegrity: overrides.expectedIntegrity,
@@ -80,7 +80,7 @@ describe("installFromNpmSpecArchive", () => {
     const installFromArchive = vi.fn(async () => ({ ok: true as const }));
 
     const result = await installFromNpmSpecArchive({
-      tempDirPrefix: "openclaw-test-",
+      tempDirPrefix: "llamaclaw-test-",
       spec: "@openclaw/test@1.0.0",
       timeoutMs: 1000,
       installFromArchive,
@@ -88,7 +88,7 @@ describe("installFromNpmSpecArchive", () => {
 
     expect(result).toEqual({ ok: false, error: "pack failed" });
     expect(installFromArchive).not.toHaveBeenCalled();
-    expect(withTempDir).toHaveBeenCalledWith("openclaw-test-", expect.any(Function));
+    expect(withTempDir).toHaveBeenCalledWith("llamaclaw-test-", expect.any(Function));
   });
 
   it("returns resolution metadata and installer result on success", async () => {
@@ -198,7 +198,7 @@ describe("installFromNpmSpecArchiveWithInstaller", () => {
     );
 
     const result = await installFromNpmSpecArchiveWithInstaller({
-      tempDirPrefix: "openclaw-test-",
+      tempDirPrefix: "llamaclaw-test-",
       spec: "@openclaw/voice-call@1.0.0",
       timeoutMs: 1000,
       installFromArchive,

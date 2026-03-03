@@ -38,8 +38,8 @@ let ensureOpenClawCliOnPath: typeof import("./path-env.js").ensureOpenClawCliOnP
 describe("ensureOpenClawCliOnPath", () => {
   const envKeys = [
     "PATH",
-    "OPENCLAW_PATH_BOOTSTRAPPED",
-    "OPENCLAW_ALLOW_PROJECT_LOCAL_BIN",
+    "LLAMACLAW_PATH_BOOTSTRAPPED",
+    "LLAMACLAW_ALLOW_PROJECT_LOCAL_BIN",
     "MISE_DATA_DIR",
     "HOMEBREW_PREFIX",
     "HOMEBREW_BREW_FILE",
@@ -75,13 +75,13 @@ describe("ensureOpenClawCliOnPath", () => {
   it("prepends the bundled app bin dir when a sibling openclaw exists", () => {
     const tmp = abs("/tmp/openclaw-path/case-bundled");
     const appBinDir = path.join(tmp, "AppBin");
-    const cliPath = path.join(appBinDir, "openclaw");
+    const cliPath = path.join(appBinDir, "llamaclaw");
     setDir(tmp);
     setDir(appBinDir);
     setExe(cliPath);
 
     process.env.PATH = "/usr/bin";
-    delete process.env.OPENCLAW_PATH_BOOTSTRAPPED;
+    delete process.env.LLAMACLAW_PATH_BOOTSTRAPPED;
 
     ensureOpenClawCliOnPath({
       execPath: cliPath,
@@ -96,7 +96,7 @@ describe("ensureOpenClawCliOnPath", () => {
 
   it("is idempotent", () => {
     process.env.PATH = "/bin";
-    process.env.OPENCLAW_PATH_BOOTSTRAPPED = "1";
+    process.env.LLAMACLAW_PATH_BOOTSTRAPPED = "1";
     ensureOpenClawCliOnPath({
       execPath: "/tmp/does-not-matter",
       cwd: "/tmp",
@@ -109,7 +109,7 @@ describe("ensureOpenClawCliOnPath", () => {
   it("prepends mise shims when available", () => {
     const tmp = abs("/tmp/openclaw-path/case-mise");
     const appBinDir = path.join(tmp, "AppBin");
-    const appCli = path.join(appBinDir, "openclaw");
+    const appCli = path.join(appBinDir, "llamaclaw");
     setDir(tmp);
     setDir(appBinDir);
     setExe(appCli);
@@ -121,7 +121,7 @@ describe("ensureOpenClawCliOnPath", () => {
 
     process.env.MISE_DATA_DIR = miseDataDir;
     process.env.PATH = "/usr/bin";
-    delete process.env.OPENCLAW_PATH_BOOTSTRAPPED;
+    delete process.env.LLAMACLAW_PATH_BOOTSTRAPPED;
 
     ensureOpenClawCliOnPath({
       execPath: appCli,
@@ -141,19 +141,19 @@ describe("ensureOpenClawCliOnPath", () => {
   it("only appends project-local node_modules/.bin when explicitly enabled", () => {
     const tmp = abs("/tmp/openclaw-path/case-project-local");
     const appBinDir = path.join(tmp, "AppBin");
-    const appCli = path.join(appBinDir, "openclaw");
+    const appCli = path.join(appBinDir, "llamaclaw");
     setDir(tmp);
     setDir(appBinDir);
     setExe(appCli);
 
     const localBinDir = path.join(tmp, "node_modules", ".bin");
-    const localCli = path.join(localBinDir, "openclaw");
+    const localCli = path.join(localBinDir, "llamaclaw");
     setDir(path.join(tmp, "node_modules"));
     setDir(localBinDir);
     setExe(localCli);
 
     process.env.PATH = "/usr/bin";
-    delete process.env.OPENCLAW_PATH_BOOTSTRAPPED;
+    delete process.env.LLAMACLAW_PATH_BOOTSTRAPPED;
 
     ensureOpenClawCliOnPath({
       execPath: appCli,
@@ -165,7 +165,7 @@ describe("ensureOpenClawCliOnPath", () => {
     expect(withoutOptIn.includes(localBinDir)).toBe(false);
 
     process.env.PATH = "/usr/bin";
-    delete process.env.OPENCLAW_PATH_BOOTSTRAPPED;
+    delete process.env.LLAMACLAW_PATH_BOOTSTRAPPED;
 
     ensureOpenClawCliOnPath({
       execPath: appCli,
@@ -195,7 +195,7 @@ describe("ensureOpenClawCliOnPath", () => {
     setDir(linuxbrewSbin);
 
     process.env.PATH = "/usr/bin";
-    delete process.env.OPENCLAW_PATH_BOOTSTRAPPED;
+    delete process.env.LLAMACLAW_PATH_BOOTSTRAPPED;
     delete process.env.HOMEBREW_PREFIX;
     delete process.env.HOMEBREW_BREW_FILE;
     delete process.env.XDG_BIN_HOME;

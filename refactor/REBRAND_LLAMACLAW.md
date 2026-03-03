@@ -4,7 +4,7 @@ Fork of OpenClaw → rebranded to **LlamaClaw**.
 GitHub: https://github.com/KingRaver/LlamaClaw
 Domain: TBD (skip URL changes until confirmed)
 
-Legend: ✅ complete · ⬜ pending · 🔒 deferred (Phase 4 — requires migration logic)
+Legend: ✅ complete · ⬜ pending · 🔒 deferred (requires coordination — domain/npm package rename) · 🚧 in progress
 
 ---
 
@@ -89,45 +89,54 @@ Legend: ✅ complete · ⬜ pending · 🔒 deferred (Phase 4 — requires migra
 
 ---
 
-## Phase 4 — Lower: Internal & Legacy 🔒
+## Phase 4 — Lower: Internal & Legacy ✅
 
 > These require coordinated source changes + migration logic. Do not change in isolation.
 
 ### Swift / Xcode App (requires build validation on Mac)
-- [ ] Rename `apps/macos/Sources/OpenClaw/` directory → `LlamaClaw/` (update `Package.swift`)
-- [ ] Rename other macOS source dirs: `OpenClawDiscovery`, `OpenClawIPC`, `OpenClawMacCLI`, `OpenClawProtocol` → `LlamaClaw*`
-- [ ] `apps/macos/Package.swift`: module names, local package references
-- [ ] Swift `import OpenClawProtocol`, `import OpenClawIPC`, `import OpenClawKit` → `LlamaClaw*` throughout `apps/`
-- [ ] `apps/ios/project.yml`: remaining `OpenClawKit`, `OpenClawChatUI`, `OpenClawProtocol` package product refs (depend on `OpenClawKit` Swift package rename)
-- [ ] `apps/shared/OpenClawKit/`: rename package, update `Package.swift`, all Swift source files
-- [ ] `format:swift` script path: `apps/shared/OpenClawKit/Sources` → updated name
-- [ ] `src/compat/legacy-names.ts`: remaining `LEGACY_CANVAS_HANDLER_NAMES` if needed
+- [x] Rename `apps/macos/Sources/OpenClaw/` directory → `LlamaClaw/` (update `Package.swift`)
+- [x] Rename other macOS source dirs: `OpenClawDiscovery`, `OpenClawIPC`, `OpenClawMacCLI`, `OpenClawProtocol` → `LlamaClaw*`
+- [x] `apps/macos/Package.swift`: module names, local package references
+- [x] Swift `import OpenClawProtocol`, `import OpenClawIPC`, `import OpenClawKit` → `LlamaClaw*` throughout `apps/`
+- [x] `apps/ios/project.yml`: remaining `OpenClawKit`, `OpenClawChatUI`, `OpenClawProtocol` package product refs (depend on `OpenClawKit` Swift package rename); `OPENCLAW_*` Signing.xcconfig var refs → `LLAMACLAW_*`
+- [x] `apps/shared/OpenClawKit/` → `LlamaClawKit/`: rename package dir + subdirs, update `Package.swift`, all Swift source files
+- [x] `format:swift` script path: `apps/shared/OpenClawKit/Sources` → `apps/shared/LlamaClawKit/Sources`
+- [x] `apps/ios/` + `apps/android/`: all Swift/Kotlin sources, fastlane, xcconfigs, xcfilelists, Java package dirs
+- [x] `apps/macos/` Swift sources: all type names, constants, logger subsystems, URL scheme, storage keys, shell scripts in strings
+- [ ] `src/compat/legacy-names.ts`: remaining `LEGACY_CANVAS_HANDLER_NAMES` if needed *(deferred — canvas A2UI bridge globals tied to bootstrap.js npm package)*
 
 ### Config State Dir & Env Vars (requires migration in source)
-- [ ] `~/.openclaw/` state dir → `~/.llamaclaw/` (add migration logic in `src/infra/`)
-- [ ] `openclaw.json` config filename → `llamaclaw.json` (add backward-compat read of old name)
-- [ ] `OPENCLAW_*` env var prefix → `LLAMACLAW_*` throughout `src/` (with legacy fallback reads)
-- [ ] Update `.env.example`: all `OPENCLAW_*` var names and `~/.openclaw/` paths
-- [ ] Update `render.yaml`: `OPENCLAW_STATE_DIR`, `OPENCLAW_WORKSPACE_DIR`, `OPENCLAW_GATEWAY_TOKEN`
+- [x] `~/.openclaw/` state dir → `~/.llamaclaw/` — `src/config/paths.ts`: NEW_STATE_DIRNAME=`.llamaclaw`, `.openclaw` added to LEGACY_STATE_DIRNAMES; migration: new dir checked first, falls back to existing legacy dir
+- [x] `openclaw.json` config filename → `llamaclaw.json` — CONFIG_FILENAME=`llamaclaw.json`, `openclaw.json` added to LEGACY_CONFIG_FILENAMES; all legacy filenames remain readable
+- [x] `OPENCLAW_*` env var prefix → `LLAMACLAW_*` throughout `src/` — bulk rename of 375+ files; critical paths (`paths.ts`, `home-dir.ts`, `gateway/credentials.ts`, `utils.ts`, etc.) use `LLAMACLAW_X || OPENCLAW_X || CLAWDBOT_X` fallback chain
+- [x] `src/compat/legacy-names.ts`: added `STATE_DIRNAME`, `LEGACY_STATE_DIRNAMES`, `CONFIG_FILENAME`, `LEGACY_CONFIG_FILENAMES` constants
+- [x] `src/infra/home-dir.ts`: `LLAMACLAW_HOME ?? OPENCLAW_HOME` fallback
+- [x] `.env.example`: all `OPENCLAW_*` var names and `~/.openclaw/` paths → `LLAMACLAW_*` / `~/.llamaclaw/`
+- [x] `fly.toml` / `fly.private.toml`: `OPENCLAW_PREFER_PNPM`, `OPENCLAW_STATE_DIR` → `LLAMACLAW_*`
+- [x] `render.yaml`: `OPENCLAW_STATE_DIR`, `OPENCLAW_WORKSPACE_DIR`, `OPENCLAW_GATEWAY_TOKEN` → `LLAMACLAW_*`; state dir value `/data/.openclaw` → `/data/.llamaclaw`
 
 ### Web UI Internal Names (requires backend + frontend in sync)
-- [ ] `@customElement("openclaw-app")` → `"llamaclaw-app"` (+ all HTML `<openclaw-app>` usage)
-- [ ] `window.__OPENCLAW_CONTROL_UI_BASE_PATH__` → `__LLAMACLAW_CONTROL_UI_BASE_PATH__`
-- [ ] `/apps/openclaw` URL path prefix → `/apps/llamaclaw` (routing + backend serve path)
+- [x] `@customElement("openclaw-app")` → `"llamaclaw-app"` — `ui/src/ui/app.ts`, `ui/index.html`, `ui/src/ui/test-helpers/app-mount.ts`, `ui/src/styles/base.css`
+- [x] `window.__OPENCLAW_CONTROL_UI_BASE_PATH__` → `__LLAMACLAW_CONTROL_UI_BASE_PATH__` — `ui/src/ui/app.ts`, `ui/src/ui/storage.ts`, `ui/src/ui/app-settings.ts`, test helpers
+- [x] `/apps/openclaw` URL path prefix → `/apps/llamaclaw` — test fixtures updated (`navigation.test.ts`, `storage.node.test.ts`, `navigation.browser.test.ts`); backend schema examples updated in `schema.hints.ts`, `schema.help.ts`
 
 ### Storage Keys (requires migration logic — old keys must remain readable)
-- [ ] `"openclaw.control.settings.v1"` → `"llamaclaw.control.settings.v1"` + read legacy key
-- [ ] `"openclaw-device-identity-v1"` → `"llamaclaw-device-identity-v1"` + read legacy key
-- [ ] `"openclaw.device.auth.v1"` → `"llamaclaw.device.auth.v1"` + read legacy key
-- [ ] `"openclaw.control.usage.date-params.v1"` → `"llamaclaw.control.usage.date-params.v1"` + read legacy key
+- [x] `"openclaw.control.settings.v1"` → `"llamaclaw.control.settings.v1"` + lazy migration on load (`ui/src/ui/storage.ts`)
+- [x] `"openclaw-device-identity-v1"` → `"llamaclaw-device-identity-v1"` + lazy migration (`ui/src/ui/device-identity.ts`)
+- [x] `"openclaw.device.auth.v1"` → `"llamaclaw.device.auth.v1"` + lazy migration (`ui/src/ui/device-auth.ts`)
+- [x] `"openclaw.control.usage.date-params.v1"` → `"llamaclaw.control.usage.date-params.v1"` + lazy migration (`ui/src/ui/controllers/usage.ts`)
+- [x] `"openclaw.i18n.locale"` → `"llamaclaw.i18n.locale"` + lazy migration (`ui/src/i18n/lib/translate.ts`)
 
 ### Misc Internal
-- [ ] `ui/package.json`: `"openclaw-control-ui"` → `"llamaclaw-control-ui"`
-- [ ] `tsconfig.plugin-sdk.dts.json`: audit for any `openclaw` references
-- [ ] `packages/clawdbot`: assess whether to keep `clawdbot` compat shim or retire it
-- [ ] `vitest.config.ts` exclude: `dist/OpenClaw.app` → `dist/LlamaClaw.app`
-- [ ] `packages/moltbot`: assess rename
-- [ ] GitHub Actions `OPENCLAW_*` secrets/env (requires repo settings update alongside code)
+- [x] `ui/package.json`: `"openclaw-control-ui"` → `"llamaclaw-control-ui"`
+- [x] `vitest.config.ts` exclude: `dist/OpenClaw.app` → `dist/LlamaClaw.app`
+- [x] `tsconfig.plugin-sdk.dts.json`: audited — no `openclaw` references
+- [x] `packages/clawdbot`: kept as compat shim; already forwards to `llamaclaw`
+- [x] `packages/moltbot`: description updated to `llamaclaw`; kept as compat shim
+- [x] `package.json` scripts: `OPENCLAW_*` env vars → `LLAMACLAW_*`; `format:swift` path updated
+- [x] `.github/workflows/ci.yml`: `OPENCLAW_TEST_*` → `LLAMACLAW_TEST_*`
+- [x] `scripts/test-parallel.mjs` + `test/`: all `OPENCLAW_TEST_*` and `OPENCLAW_*` env vars → `LLAMACLAW_*`
+- [ ] GitHub Actions `OPENCLAW_*` secrets/env (requires repo settings update — out-of-band)
 
 ---
 

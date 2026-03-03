@@ -17,9 +17,9 @@ describe("restart sentinel", () => {
   let tempDir: string;
 
   beforeEach(async () => {
-    envSnapshot = captureEnv(["OPENCLAW_STATE_DIR"]);
-    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "openclaw-sentinel-"));
-    process.env.OPENCLAW_STATE_DIR = tempDir;
+    envSnapshot = captureEnv(["LLAMACLAW_STATE_DIR"]);
+    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "llamaclaw-sentinel-"));
+    process.env.LLAMACLAW_STATE_DIR = tempDir;
   });
 
   afterEach(async () => {

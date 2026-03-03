@@ -6,10 +6,19 @@ import {
 } from "../../../src/shared/device-auth-store.js";
 import type { DeviceAuthStore } from "../../../src/shared/device-auth.js";
 
-const STORAGE_KEY = "openclaw.device.auth.v1";
+const STORAGE_KEY = "llamaclaw.device.auth.v1";
+const LEGACY_STORAGE_KEY = "openclaw.device.auth.v1";
 
 function readStore(): DeviceAuthStore | null {
   try {
+    // Migrate from legacy key on first read.
+    if (window.localStorage.getItem(STORAGE_KEY) === null) {
+      const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy !== null) {
+        window.localStorage.setItem(STORAGE_KEY, legacy);
+        window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+      }
+    }
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       return null;

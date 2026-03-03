@@ -22,7 +22,17 @@ class I18nManager {
   }
 
   private resolveInitialLocale(): Locale {
-    const saved = localStorage.getItem("openclaw.i18n.locale");
+    // Read new key; fall back to legacy key and migrate on first load.
+    const saved =
+      localStorage.getItem("llamaclaw.i18n.locale") ??
+      (() => {
+        const legacy = localStorage.getItem("openclaw.i18n.locale");
+        if (legacy !== null) {
+          localStorage.setItem("llamaclaw.i18n.locale", legacy);
+          localStorage.removeItem("openclaw.i18n.locale");
+        }
+        return legacy;
+      })();
     if (isSupportedLocale(saved)) {
       return saved;
     }
@@ -64,7 +74,7 @@ class I18nManager {
     }
 
     this.locale = locale;
-    localStorage.setItem("openclaw.i18n.locale", locale);
+    localStorage.setItem("llamaclaw.i18n.locale", locale);
     this.notify();
   }
 

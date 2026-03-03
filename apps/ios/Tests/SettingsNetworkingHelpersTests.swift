@@ -1,5 +1,5 @@
 import Testing
-@testable import OpenClaw
+@testable import LlamaClaw
 
 @Suite struct SettingsNetworkingHelpersTests {
     @Test func parseHostPortParsesIPv4() {

@@ -19,7 +19,7 @@ function normalizeOrigins(values: string[]): string[] {
 }
 
 export function readControlUiOriginsFromEnv(env: NodeJS.ProcessEnv = process.env): string[] {
-  const raw = env.OPENCLAW_CONTROL_UI_ORIGINS ?? "";
+  const raw = env.LLAMACLAW_CONTROL_UI_ORIGINS ?? "";
   if (!raw.trim()) {
     return [];
   }
@@ -43,6 +43,6 @@ export function resolveControlUiHostHeaderOriginFallback(params: {
 }): boolean {
   return (
     params.config?.gateway?.controlUi?.dangerouslyAllowHostHeaderOriginFallback === true ||
-    params.env?.OPENCLAW_DANGEROUSLY_ALLOW_HOST_HEADER_ORIGIN === "1"
+    params.env?.LLAMACLAW_DANGEROUSLY_ALLOW_HOST_HEADER_ORIGIN === "1"
   );
 }

@@ -625,15 +625,15 @@ describe("discord group DM gating", () => {
   it("matches group DM allowlist", () => {
     expect(
       resolveGroupDmAllow({
-        channels: ["openclaw-dm"],
+        channels: ["llamaclaw-dm"],
         channelId: "1",
         channelName: "OpenClaw DM",
-        channelSlug: "openclaw-dm",
+        channelSlug: "llamaclaw-dm",
       }),
     ).toBe(true);
     expect(
       resolveGroupDmAllow({
-        channels: ["openclaw-dm"],
+        channels: ["llamaclaw-dm"],
         channelId: "1",
         channelName: "Other",
         channelSlug: "other",

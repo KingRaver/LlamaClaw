@@ -36,28 +36,30 @@ function readGatewayTokenEnv(
   env: NodeJS.ProcessEnv,
   includeLegacyEnv: boolean,
 ): string | undefined {
-  const primary = trimToUndefined(env.OPENCLAW_GATEWAY_TOKEN);
+  const primary = trimToUndefined(env.LLAMACLAW_GATEWAY_TOKEN);
   if (primary) {
     return primary;
   }
   if (!includeLegacyEnv) {
     return undefined;
   }
-  return trimToUndefined(env.CLAWDBOT_GATEWAY_TOKEN);
+  return trimToUndefined(env.OPENCLAW_GATEWAY_TOKEN) || trimToUndefined(env.CLAWDBOT_GATEWAY_TOKEN);
 }
 
 function readGatewayPasswordEnv(
   env: NodeJS.ProcessEnv,
   includeLegacyEnv: boolean,
 ): string | undefined {
-  const primary = trimToUndefined(env.OPENCLAW_GATEWAY_PASSWORD);
+  const primary = trimToUndefined(env.LLAMACLAW_GATEWAY_PASSWORD);
   if (primary) {
     return primary;
   }
   if (!includeLegacyEnv) {
     return undefined;
   }
-  return trimToUndefined(env.CLAWDBOT_GATEWAY_PASSWORD);
+  return (
+    trimToUndefined(env.OPENCLAW_GATEWAY_PASSWORD) || trimToUndefined(env.CLAWDBOT_GATEWAY_PASSWORD)
+  );
 }
 
 export function resolveGatewayCredentialsFromValues(params: {

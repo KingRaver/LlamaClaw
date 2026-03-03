@@ -35,7 +35,7 @@ export type ParsedHookFrontmatter = Record<string, string>;
 export type Hook = {
   name: string;
   description: string;
-  source: "llamaclaw-bundled" | "llamaclaw-managed" | "llamaclaw-workspace" | "openclaw-plugin";
+  source: "llamaclaw-bundled" | "llamaclaw-managed" | "llamaclaw-workspace" | "llamaclaw-plugin";
   pluginId?: string;
   filePath: string; // Path to HOOK.md
   baseDir: string; // Directory containing hook

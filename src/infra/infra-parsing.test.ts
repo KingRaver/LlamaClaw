@@ -12,7 +12,7 @@ describe("infra parsing", () => {
         diagnostics: { flags: ["telegram.http", "cache.*"] },
       } as OpenClawConfig;
       const env = {
-        OPENCLAW_DIAGNOSTICS: "foo,bar",
+        LLAMACLAW_DIAGNOSTICS: "foo,bar",
       } as NodeJS.ProcessEnv;
 
       const flags = resolveDiagnosticFlags(cfg, env);
@@ -23,12 +23,12 @@ describe("infra parsing", () => {
     });
 
     it("treats env true as wildcard", () => {
-      const env = { OPENCLAW_DIAGNOSTICS: "1" } as NodeJS.ProcessEnv;
+      const env = { LLAMACLAW_DIAGNOSTICS: "1" } as NodeJS.ProcessEnv;
       expect(isDiagnosticFlagEnabled("anything.here", undefined, env)).toBe(true);
     });
 
     it("treats env false as disabled", () => {
-      const env = { OPENCLAW_DIAGNOSTICS: "0" } as NodeJS.ProcessEnv;
+      const env = { LLAMACLAW_DIAGNOSTICS: "0" } as NodeJS.ProcessEnv;
       expect(isDiagnosticFlagEnabled("telegram.http", undefined, env)).toBe(false);
     });
   });
@@ -63,7 +63,7 @@ describe("infra parsing", () => {
           argv: ["node", "/repo/openclaw.mjs"],
           cwd: "/repo",
           env: {},
-          wrapperEntryPairs: [{ wrapperBasename: "openclaw.mjs", entryBasename: "entry.js" }],
+          wrapperEntryPairs: [{ wrapperBasename: "llamaclaw.mjs", entryBasename: "entry.js" }],
         }),
       ).toBe(true);
     });
@@ -86,7 +86,7 @@ describe("infra parsing", () => {
           argv: ["node", "/repo/openclaw.mjs"],
           cwd: "/repo",
           env: {},
-          wrapperEntryPairs: [{ wrapperBasename: "openclaw.mjs", entryBasename: "entry.js" }],
+          wrapperEntryPairs: [{ wrapperBasename: "llamaclaw.mjs", entryBasename: "entry.js" }],
         }),
       ).toBe(false);
     });

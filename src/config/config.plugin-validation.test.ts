@@ -37,12 +37,12 @@ describe("config plugin validation", () => {
   let badPluginDir = "";
   let bluebubblesPluginDir = "";
   const envSnapshot = {
-    OPENCLAW_STATE_DIR: process.env.OPENCLAW_STATE_DIR,
-    OPENCLAW_PLUGIN_MANIFEST_CACHE_MS: process.env.OPENCLAW_PLUGIN_MANIFEST_CACHE_MS,
+    LLAMACLAW_STATE_DIR: process.env.LLAMACLAW_STATE_DIR,
+    LLAMACLAW_PLUGIN_MANIFEST_CACHE_MS: process.env.LLAMACLAW_PLUGIN_MANIFEST_CACHE_MS,
   };
 
   const validateInSuite = (raw: unknown) => {
-    process.env.OPENCLAW_STATE_DIR = path.join(suiteHome, ".openclaw");
+    process.env.LLAMACLAW_STATE_DIR = path.join(suiteHome, ".openclaw");
     return validateConfigObjectWithPlugins(raw);
   };
 
@@ -70,22 +70,22 @@ describe("config plugin validation", () => {
       channels: ["bluebubbles"],
       schema: { type: "object" },
     });
-    process.env.OPENCLAW_PLUGIN_MANIFEST_CACHE_MS = "10000";
+    process.env.LLAMACLAW_PLUGIN_MANIFEST_CACHE_MS = "10000";
     clearPluginManifestRegistryCache();
   });
 
   afterAll(async () => {
     await fs.rm(fixtureRoot, { recursive: true, force: true });
     clearPluginManifestRegistryCache();
-    if (envSnapshot.OPENCLAW_STATE_DIR === undefined) {
-      delete process.env.OPENCLAW_STATE_DIR;
+    if (envSnapshot.LLAMACLAW_STATE_DIR === undefined) {
+      delete process.env.LLAMACLAW_STATE_DIR;
     } else {
-      process.env.OPENCLAW_STATE_DIR = envSnapshot.OPENCLAW_STATE_DIR;
+      process.env.LLAMACLAW_STATE_DIR = envSnapshot.LLAMACLAW_STATE_DIR;
     }
-    if (envSnapshot.OPENCLAW_PLUGIN_MANIFEST_CACHE_MS === undefined) {
-      delete process.env.OPENCLAW_PLUGIN_MANIFEST_CACHE_MS;
+    if (envSnapshot.LLAMACLAW_PLUGIN_MANIFEST_CACHE_MS === undefined) {
+      delete process.env.LLAMACLAW_PLUGIN_MANIFEST_CACHE_MS;
     } else {
-      process.env.OPENCLAW_PLUGIN_MANIFEST_CACHE_MS = envSnapshot.OPENCLAW_PLUGIN_MANIFEST_CACHE_MS;
+      process.env.LLAMACLAW_PLUGIN_MANIFEST_CACHE_MS = envSnapshot.LLAMACLAW_PLUGIN_MANIFEST_CACHE_MS;
     }
   });
 
