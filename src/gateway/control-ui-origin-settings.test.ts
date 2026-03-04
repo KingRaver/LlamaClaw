@@ -46,6 +46,31 @@ describe("control-ui-origin-settings", () => {
     ]);
   });
 
+  it("canonicalizes trailing slash and path segments to origin", () => {
+    const env = {
+      LLAMACLAW_CONTROL_UI_ORIGINS:
+        "https://llamaclaw.vercel.app/,https://llamaclaw.vercel.app/setup,HTTPS://LLAMACLAW.VERCEL.APP",
+    } as NodeJS.ProcessEnv;
+    expect(readControlUiOriginsFromEnv(env)).toEqual(["https://llamaclaw.vercel.app"]);
+  });
+
+  it("canonicalizes config origins before merging", () => {
+    const config = {
+      gateway: {
+        controlUi: {
+          allowedOrigins: ["https://control.example.com/"],
+        },
+      },
+    } as OpenClawConfig;
+    const env = {
+      LLAMACLAW_CONTROL_UI_ORIGINS: "https://control.example.com/path,https://preview.example.com",
+    } as NodeJS.ProcessEnv;
+    expect(resolveControlUiAllowedOrigins({ config, env })).toEqual([
+      "https://control.example.com",
+      "https://preview.example.com",
+    ]);
+  });
+
   it("enables host-header origin fallback from env", () => {
     const env = {
       LLAMACLAW_DANGEROUSLY_ALLOW_HOST_HEADER_ORIGIN: "1",

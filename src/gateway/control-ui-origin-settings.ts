@@ -1,19 +1,38 @@
 import type { OpenClawConfig } from "../config/config.js";
 
+function canonicalizeOrigin(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (trimmed === "*") {
+    return "*";
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.origin && parsed.origin !== "null") {
+      return parsed.origin.toLowerCase();
+    }
+  } catch {
+    // Keep the original string when it's not a valid URL origin.
+  }
+  return trimmed.toLowerCase();
+}
+
 function normalizeOrigins(values: string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const value of values) {
-    const trimmed = value.trim();
-    if (!trimmed) {
+    const canonical = canonicalizeOrigin(value);
+    if (!canonical) {
       continue;
     }
-    const key = trimmed.toLowerCase();
+    const key = canonical.toLowerCase();
     if (seen.has(key)) {
       continue;
     }
     seen.add(key);
-    out.push(trimmed);
+    out.push(canonical);
   }
   return out;
 }
