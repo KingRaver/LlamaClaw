@@ -100,16 +100,26 @@ export default function (pi: ExtensionAPI) {
         }
       };
 
-      const items = files.map((file) => ({
-        value: file,
-        label: `${file.status} ${file.file}`,
-      }));
+      const filesById = new Map<string, FileInfo>();
+      const items = files.map((file, index) => {
+        const id = String(index);
+        filesById.set(id, file);
+        return {
+          value: id,
+          label: `${file.status} ${file.file}`,
+        };
+      });
       await showPagedSelectList({
         ctx,
         title: " Select file to diff",
         items,
         onSelect: (item) => {
-          void openSelected(item.value as FileInfo);
+          const fileInfo = filesById.get(item.value);
+          if (!fileInfo) {
+            ctx.ui.notify(`Failed to resolve selected file: ${item.value}`, "error");
+            return;
+          }
+          void openSelected(fileInfo);
         },
       });
     },

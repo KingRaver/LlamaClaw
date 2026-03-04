@@ -92,9 +92,8 @@ export default function (pi: ExtensionAPI) {
       }
 
       // Sort by most recent first
-      const files = Array.from(fileMap.values()).toSorted(
-        (a, b) => b.lastTimestamp - a.lastTimestamp,
-      );
+      const files = Array.from(fileMap.values());
+      files.sort((a, b) => b.lastTimestamp - a.lastTimestamp);
 
       const openSelected = async (file: FileEntry): Promise<void> => {
         try {
@@ -105,7 +104,11 @@ export default function (pi: ExtensionAPI) {
         }
       };
 
-      const items = files.map((file) => {
+      const filesById = new Map<string, FileEntry>();
+      const items = files.map((file, index) => {
+        const id = String(index);
+        filesById.set(id, file);
+
         const ops: string[] = [];
         if (file.operations.has("read")) {
           ops.push("R");
@@ -117,7 +120,7 @@ export default function (pi: ExtensionAPI) {
           ops.push("E");
         }
         return {
-          value: file,
+          value: id,
           label: `${ops.join("")} ${file.path}`,
         };
       });
@@ -126,7 +129,12 @@ export default function (pi: ExtensionAPI) {
         title: " Select file to open",
         items,
         onSelect: (item) => {
-          void openSelected(item.value as FileEntry);
+          const file = filesById.get(item.value);
+          if (!file) {
+            ctx.ui.notify(`Failed to resolve selected file: ${item.value}`, "error");
+            return;
+          }
+          void openSelected(file);
         },
       });
     },
