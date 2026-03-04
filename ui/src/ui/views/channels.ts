@@ -52,8 +52,53 @@ export function renderChannels(props: ChannelsProps) {
   const showConfigUnavailable =
     Boolean(props.snapshot) && !props.configSchemaLoading && !props.configSchema;
   const hasChannels = orderedChannels.length > 0;
+  const showNoSnapshot = !props.snapshot && !props.loading && !props.lastError && props.connected;
 
   return html`
+    <section class="card" style="margin-bottom: 12px;">
+      <div class="row" style="justify-content: space-between; align-items: center;">
+        <div>
+          <div class="card-title">Channels</div>
+          <div class="card-sub">Refresh snapshot data from the gateway.</div>
+        </div>
+        <div class="row">
+          <button
+            class="btn"
+            ?disabled=${props.loading || !props.connected}
+            @click=${() => props.onRefresh(false)}
+          >
+            ${props.loading ? "Refreshing..." : "Refresh"}
+          </button>
+          <button
+            class="btn"
+            ?disabled=${props.loading || !props.connected}
+            @click=${() => props.onRefresh(true)}
+            title="Run live channel probes"
+          >
+            Refresh + Probe
+          </button>
+        </div>
+      </div>
+      ${
+        !props.connected
+          ? html`
+              <div class="callout danger" style="margin-top: 12px">
+                Not connected to gateway. Verify gateway URL and auth token.
+              </div>
+            `
+          : nothing
+      }
+      ${
+        showNoSnapshot
+          ? html`
+              <div class="callout info" style="margin-top: 12px">
+                No channels snapshot yet. Use Refresh to load channels from the gateway.
+              </div>
+            `
+          : nothing
+      }
+    </section>
+
     ${
       showConfigUnavailable
         ? html`
