@@ -26,6 +26,17 @@ import { renderTelegramCard } from "./channels.telegram.ts";
 import type { ChannelKey, ChannelsChannelData, ChannelsProps } from "./channels.types.ts";
 import { renderWhatsAppCard } from "./channels.whatsapp.ts";
 
+const DEFAULT_SETUP_CHANNEL_ORDER: ChannelKey[] = [
+  "telegram",
+  "whatsapp",
+  "discord",
+  "irc",
+  "googlechat",
+  "slack",
+  "signal",
+  "imessage",
+];
+
 export function renderChannels(props: ChannelsProps) {
   const channels = props.snapshot?.channels as Record<string, unknown> | null;
   const whatsapp = (channels?.whatsapp ?? undefined) as WhatsAppStatus | undefined;
@@ -36,6 +47,7 @@ export function renderChannels(props: ChannelsProps) {
   const signal = (channels?.signal ?? null) as SignalStatus | null;
   const imessage = (channels?.imessage ?? null) as IMessageStatus | null;
   const nostr = (channels?.nostr ?? null) as NostrStatus | null;
+  const snapshotHasChannels = hasReportedChannels(props.snapshot);
   const channelOrder = resolveChannelOrder(props.snapshot);
   const orderedChannels = channelOrder
     .map((key, index) => ({
@@ -52,6 +64,7 @@ export function renderChannels(props: ChannelsProps) {
   const showConfigUnavailable =
     Boolean(props.snapshot) && !props.configSchemaLoading && !props.configSchema;
   const hasChannels = orderedChannels.length > 0;
+  const showFallbackCatalogInfo = Boolean(props.snapshot) && !snapshotHasChannels && hasChannels;
   const showNoSnapshot = !props.snapshot && !props.loading && !props.lastError && props.connected;
 
   return html`
@@ -109,6 +122,15 @@ export function renderChannels(props: ChannelsProps) {
         : nothing
     }
     ${
+      showFallbackCatalogInfo
+        ? html`
+            <div class="callout info" style="margin-bottom: 12px">
+              Gateway reported no loaded channel plugins yet. Showing built-in channel setup forms.
+            </div>
+          `
+        : nothing
+    }
+    ${
       hasChannels
         ? html`
           <section class="grid grid-cols-2">
@@ -159,6 +181,9 @@ ${props.snapshot ? JSON.stringify(props.snapshot, null, 2) : "No snapshot yet."}
 }
 
 function resolveChannelOrder(snapshot: ChannelsStatusSnapshot | null): ChannelKey[] {
+  if (!snapshot) {
+    return [];
+  }
   if (snapshot?.channelMeta?.length) {
     return snapshot.channelMeta.map((entry) => entry.id);
   }
@@ -169,7 +194,22 @@ function resolveChannelOrder(snapshot: ChannelsStatusSnapshot | null): ChannelKe
   if (channelMap && typeof channelMap === "object") {
     return Object.keys(channelMap);
   }
-  return [];
+  // Keep setup available even when gateway has not loaded channel plugins yet.
+  return [...DEFAULT_SETUP_CHANNEL_ORDER];
+}
+
+function hasReportedChannels(snapshot: ChannelsStatusSnapshot | null): boolean {
+  if (!snapshot) {
+    return false;
+  }
+  if (snapshot.channelMeta?.length || snapshot.channelOrder?.length) {
+    return true;
+  }
+  const channelMap = snapshot.channels;
+  if (!channelMap || typeof channelMap !== "object") {
+    return false;
+  }
+  return Object.keys(channelMap).length > 0;
 }
 
 function renderChannel(key: ChannelKey, props: ChannelsProps, data: ChannelsChannelData) {
