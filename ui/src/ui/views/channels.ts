@@ -49,23 +49,47 @@ export function renderChannels(props: ChannelsProps) {
       }
       return a.order - b.order;
     });
+  const showConfigUnavailable =
+    Boolean(props.snapshot) && !props.configSchemaLoading && !props.configSchema;
+  const hasChannels = orderedChannels.length > 0;
 
   return html`
-    <section class="grid grid-cols-2">
-      ${orderedChannels.map((channel) =>
-        renderChannel(channel.key, props, {
-          whatsapp,
-          telegram,
-          discord,
-          googlechat,
-          slack,
-          signal,
-          imessage,
-          nostr,
-          channelAccounts: props.snapshot?.channelAccounts ?? null,
-        }),
-      )}
-    </section>
+    ${
+      showConfigUnavailable
+        ? html`
+            <div class="callout info" style="margin-bottom: 12px">
+              Channel config editing is unavailable for this gateway connection.
+            </div>
+          `
+        : nothing
+    }
+    ${
+      hasChannels
+        ? html`
+          <section class="grid grid-cols-2">
+            ${orderedChannels.map((channel) =>
+              renderChannel(channel.key, props, {
+                whatsapp,
+                telegram,
+                discord,
+                googlechat,
+                slack,
+                signal,
+                imessage,
+                nostr,
+                channelAccounts: props.snapshot?.channelAccounts ?? null,
+              }),
+            )}
+          </section>
+        `
+        : props.snapshot
+          ? html`
+              <section class="card">
+                <div class="callout info">No channels reported by the gateway yet.</div>
+              </section>
+            `
+          : nothing
+    }
 
     <section class="card" style="margin-top: 18px;">
       <div class="row" style="justify-content: space-between;">
@@ -96,7 +120,11 @@ function resolveChannelOrder(snapshot: ChannelsStatusSnapshot | null): ChannelKe
   if (snapshot?.channelOrder?.length) {
     return snapshot.channelOrder;
   }
-  return ["whatsapp", "telegram", "discord", "googlechat", "slack", "signal", "imessage", "nostr"];
+  const channelMap = snapshot?.channels;
+  if (channelMap && typeof channelMap === "object") {
+    return Object.keys(channelMap);
+  }
+  return [];
 }
 
 function renderChannel(key: ChannelKey, props: ChannelsProps, data: ChannelsChannelData) {
