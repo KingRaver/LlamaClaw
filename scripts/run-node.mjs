@@ -176,8 +176,25 @@ const logRunner = (message, deps) => {
   deps.stderr.write(`[openclaw] ${message}\n`);
 };
 
+const resolveCliWrapper = (deps) => {
+  const wrappers = ["llamaclaw.mjs", "openclaw.mjs"];
+  for (const wrapper of wrappers) {
+    const absPath = path.join(deps.cwd, wrapper);
+    try {
+      if (deps.fs.existsSync(absPath)) {
+        return wrapper;
+      }
+    } catch {
+      // ignore filesystem probe errors; we'll fall back below.
+    }
+  }
+  // Default to current wrapper name when no local wrapper is found.
+  return "llamaclaw.mjs";
+};
+
 const runOpenClaw = async (deps) => {
-  const nodeProcess = deps.spawn(deps.execPath, ["openclaw.mjs", ...deps.args], {
+  const wrapper = resolveCliWrapper(deps);
+  const nodeProcess = deps.spawn(deps.execPath, [wrapper, ...deps.args], {
     cwd: deps.cwd,
     env: deps.env,
     stdio: "inherit",
