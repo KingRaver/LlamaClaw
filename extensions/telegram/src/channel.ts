@@ -483,6 +483,28 @@ export const telegramPlugin: ChannelPlugin<ResolvedTelegramAccount, TelegramProb
         }
       }
       ctx.log?.info(`[${account.accountId}] starting provider${telegramBotLabel}`);
+
+      // Railway mode: use the integrated gateway HTTP handler for webhook updates
+      // instead of starting a standalone HTTP server on port 8787.
+      const isRailway = Boolean(process.env.DATABASE_URL?.trim());
+      if (isRailway) {
+        const baseUrl =
+          process.env.LLAMACLAW_WEBHOOK_BASE_URL?.trim() || process.env.RAILWAY_STATIC_URL?.trim();
+        if (baseUrl) {
+          const webhookUrl = `${baseUrl.replace(/\/$/, "")}/webhooks/telegram`;
+          return getTelegramRuntime().channel.telegram.monitorTelegramProvider({
+            token,
+            accountId: account.accountId,
+            config: ctx.cfg,
+            runtime: ctx.runtime,
+            abortSignal: ctx.abortSignal,
+            useIntegratedWebhook: true,
+            webhookUrl,
+            webhookSecret: account.config.webhookSecret ?? process.env.TELEGRAM_WEBHOOK_SECRET,
+          });
+        }
+      }
+
       return getTelegramRuntime().channel.telegram.monitorTelegramProvider({
         token,
         accountId: account.accountId,

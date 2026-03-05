@@ -1,5 +1,13 @@
 # Changelog
 
+---
+
+> **LlamaClaw fork begins here.**
+> All entries below this line are inherited from the OpenClaw upstream codebase and predate the fork.
+> They are preserved for historical reference only. LlamaClaw-specific changes will appear above this marker.
+
+---
+
 Docs: https://docs.openclaw.ai
 
 ## 2026.3.2 (Unreleased)

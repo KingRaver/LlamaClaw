@@ -12,6 +12,10 @@ import { resolveTelegramAccount } from "./accounts.js";
 import { resolveTelegramAllowedUpdates } from "./allowed-updates.js";
 import { withTelegramApiErrorLogging } from "./api-logging.js";
 import { createTelegramBot } from "./bot.js";
+import {
+  clearActiveTelegramBotForWebhook,
+  setActiveTelegramBotForWebhook,
+} from "./http-handler.js";
 import { isRecoverableTelegramNetworkError } from "./network-errors.js";
 import { makeProxyFetch } from "./proxy.js";
 import { readTelegramUpdateOffset, writeTelegramUpdateOffset } from "./update-offset-store.js";
@@ -24,6 +28,13 @@ export type MonitorTelegramOpts = {
   runtime?: RuntimeEnv;
   abortSignal?: AbortSignal;
   useWebhook?: boolean;
+  /**
+   * When true, use the gateway's integrated HTTP handler for webhook updates
+   * instead of starting a standalone HTTP server on port 8787.
+   * Required for Railway deployments where only one port is exposed publicly.
+   * Also calls bot.api.setWebhook() to register the public webhook URL.
+   */
+  useIntegratedWebhook?: boolean;
   webhookPath?: string;
   webhookPort?: number;
   webhookSecret?: string;
@@ -158,6 +169,47 @@ export async function monitorTelegramProvider(opts: MonitorTelegramOpts = {}) {
         );
       }
     };
+
+    // Integrated webhook mode (Railway): use the main gateway HTTP server.
+    // Does NOT start a standalone HTTP server — updates arrive via the gateway's
+    // POST /webhooks/telegram stage, forwarded by handleTelegramWebhookRequest().
+    if (opts.useIntegratedWebhook && opts.webhookUrl) {
+      const secret = (opts.webhookSecret ?? account.config.webhookSecret ?? "").trim();
+      const bot = createTelegramBot({
+        token,
+        runtime: opts.runtime as RuntimeEnv,
+        proxyFetch,
+        config: cfg,
+        accountId: account.accountId,
+      });
+      const initSignal = opts.abortSignal as Parameters<(typeof bot)["init"]>[0];
+      await withTelegramApiErrorLogging({
+        operation: "getMe",
+        runtime: opts.runtime as RuntimeEnv,
+        fn: () => bot.init(initSignal),
+      });
+      setActiveTelegramBotForWebhook(bot);
+      await withTelegramApiErrorLogging({
+        operation: "setWebhook",
+        runtime: opts.runtime as RuntimeEnv,
+        fn: () =>
+          bot.api.setWebhook(opts.webhookUrl!, {
+            ...(secret ? { secret_token: secret } : {}),
+            allowed_updates: resolveTelegramAllowedUpdates(),
+          }),
+      });
+      try {
+        await waitForAbortSignal(opts.abortSignal);
+      } finally {
+        clearActiveTelegramBotForWebhook();
+        try {
+          await bot.api.deleteWebhook();
+        } catch {
+          // Non-fatal — Telegram will retry and eventually time out.
+        }
+      }
+      return;
+    }
 
     if (opts.useWebhook) {
       await startTelegramWebhook({
