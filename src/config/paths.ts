@@ -182,18 +182,12 @@ export function resolveConfigPathCandidate(
 
 /**
  * Active config path (prefers existing config files).
- *
- * In Railway mode, throws — there is no config file on Railway.
- * Config is loaded from PostgreSQL + env vars via buildRailwayConfig().
  */
 export function resolveConfigPath(
   env: NodeJS.ProcessEnv = process.env,
   stateDir: string = resolveStateDir(env, envHomedir(env)),
   homedir: () => string = envHomedir(env),
 ): string {
-  if (isRailwayMode(env)) {
-    throw new Error("resolveConfigPath: no config file in Railway mode — use DB or env vars");
-  }
   const override = env.LLAMACLAW_CONFIG_PATH?.trim() || env.OPENCLAW_CONFIG_PATH?.trim();
   if (override) {
     return resolveUserPath(override, env, homedir);

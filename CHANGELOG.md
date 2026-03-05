@@ -2,6 +2,16 @@
 
 ---
 
+## LlamaClaw — Channel Integration Fixes
+
+### Fixes
+
+- WhatsApp/QR: fix broken QR display — backend was broadcasting raw Baileys QR string wrapped in JSON (`{"qr":"..."}`) over SSE, but the UI rendered `event.data` directly as `<img src>`; now uses `qrcode` package to convert the raw string to a PNG data URL before broadcasting so the QR image renders correctly.
+- WhatsApp/SSE: fix error events using `{ reason }` key instead of `{ error }` — the UI controller read `.error` so error messages were silently dropped; both `loggedOut` and catch paths now emit `{ error: "..." }`.
+- Telegram/Webhook: add `RAILWAY_PUBLIC_DOMAIN` fallback to webhook base URL detection; `RAILWAY_STATIC_URL` is absent in most Railway deployments, so the bot never registered its webhook. Priority order: `LLAMACLAW_WEBHOOK_BASE_URL` → `https://${RAILWAY_PUBLIC_DOMAIN}` → `RAILWAY_STATIC_URL`.
+
+---
+
 ## LlamaClaw — Phases 2–7: PostgreSQL Session Storage, Vector Memory, Credentials, Media, Logging, and Cloud Hardening
 
 ### Changes
