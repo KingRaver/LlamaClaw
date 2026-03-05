@@ -2,6 +2,20 @@
 
 ---
 
+## LlamaClaw — NoDramaLlama Integration + Ollama Discovery Fix
+
+### Changes
+
+- Docker/Railway: `scripts/docker-entrypoint.sh` now bootstraps the Ollama provider config from env vars before gateway startup; when `NODRAMALLAMA_URL` is set, writes `models.providers.ollama` (baseUrl, apiKey, explicit model list) into `llamaclaw.json` so the gateway never probes `localhost:11434` for discovery.
+- Backend: `backend/src/llm/config.ts` now reads `NODRAMALLAMA_URL` first (then `OLLAMA_BASE_URL`) for the LLM base URL; hardcoded fallback updated from dead `nodramallama-runtime:11434` to `nodramallama.railway.internal:8080`.
+
+### Fixes
+
+- Railway: gateway no longer emits two startup errors (`TypeError: fetch failed` + `TimeoutError`) from Ollama auto-discovery probing localhost — explicit model config injected by entrypoint causes discovery to be skipped entirely.
+- Backend: `NODRAMALLAMA_URL` Railway env var is now consumed by the backend LLM config; previously only `OLLAMA_BASE_URL` was read, so the backend silently fell back to the dead `nodramallama-runtime:11434` hostname.
+
+---
+
 ## LlamaClaw — Channel Integration Fixes
 
 ### Fixes
