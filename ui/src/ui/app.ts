@@ -10,6 +10,9 @@ import {
   handleNostrProfileImport as handleNostrProfileImportInternal,
   handleNostrProfileSave as handleNostrProfileSaveInternal,
   handleNostrProfileToggleAdvanced as handleNostrProfileToggleAdvancedInternal,
+  handleTelegramValidate as handleTelegramValidateInternal,
+  handleWhatsAppConnectHttp as handleWhatsAppConnectHttpInternal,
+  handleWhatsAppDisconnectHttp as handleWhatsAppDisconnectHttpInternal,
   handleWhatsAppLogout as handleWhatsAppLogoutInternal,
   handleWhatsAppStart as handleWhatsAppStartInternal,
   handleWhatsAppWait as handleWhatsAppWaitInternal,
@@ -206,6 +209,15 @@ export class OpenClawApp extends LitElement {
   @state() whatsappLoginQrDataUrl: string | null = null;
   @state() whatsappLoginConnected: boolean | null = null;
   @state() whatsappBusy = false;
+  // WhatsApp HTTP SSE flow (cloud mode)
+  @state() whatsappHttpSseActive = false;
+  @state() whatsappHttpSseError: string | null = null;
+  whatsappHttpAbortController: AbortController | null = null;
+  // Telegram validate
+  @state() telegramValidating = false;
+  @state() telegramValidateResult: { ok: boolean; username?: string; error?: string } | null = null;
+  // HTTP auth header for direct gateway API calls
+  httpAuthHeader: string | null = null;
   @state() nostrProfileFormState: NostrProfileFormState | null = null;
   @state() nostrProfileAccountId: string | null = null;
 
@@ -383,6 +395,7 @@ export class OpenClawApp extends LitElement {
   private nodesPollInterval: number | null = null;
   private logsPollInterval: number | null = null;
   private debugPollInterval: number | null = null;
+  channelsPollInterval: number | null = null;
   private logsScrollFrame: number | null = null;
   private toolStreamById = new Map<string, ToolStreamEntry>();
   private toolStreamOrder: string[] = [];
@@ -511,6 +524,18 @@ export class OpenClawApp extends LitElement {
 
   async handleWhatsAppLogout() {
     await handleWhatsAppLogoutInternal(this);
+  }
+
+  async handleWhatsAppConnectHttp() {
+    await handleWhatsAppConnectHttpInternal(this);
+  }
+
+  async handleWhatsAppDisconnectHttp() {
+    await handleWhatsAppDisconnectHttpInternal(this);
+  }
+
+  async handleTelegramValidate(token: string) {
+    await handleTelegramValidateInternal(this, token);
   }
 
   async handleChannelConfigSave() {

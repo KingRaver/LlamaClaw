@@ -1,3 +1,4 @@
+import { isDbAvailable } from "../../infra/db.js";
 import { resolveSessionFilePath } from "./paths.js";
 import { updateSessionStore } from "./store.js";
 import type { SessionEntry } from "./types.js";
@@ -16,6 +17,31 @@ export async function resolveAndPersistSessionFile(params: {
   const { sessionId, sessionKey, sessionStore, storePath } = params;
   const baseEntry = params.sessionEntry ??
     sessionStore[sessionKey] ?? { sessionId, updatedAt: Date.now() };
+
+  // In Railway mode there is no local filesystem for session transcripts.
+  // Use a DB-backed identifier instead of a real file path.
+  if (isDbAvailable()) {
+    const sessionFile = `db:${sessionId}`;
+    const persistedEntry: SessionEntry = {
+      ...baseEntry,
+      sessionId,
+      updatedAt: Date.now(),
+      sessionFile,
+    };
+    sessionStore[sessionKey] = persistedEntry;
+    await updateSessionStore(
+      storePath,
+      (store) => {
+        store[sessionKey] = {
+          ...store[sessionKey],
+          ...persistedEntry,
+        };
+      },
+      params.activeSessionKey ? { activeSessionKey: params.activeSessionKey } : undefined,
+    );
+    return { sessionFile, sessionEntry: persistedEntry };
+  }
+
   const fallbackSessionFile = params.fallbackSessionFile?.trim();
   const entryForResolve =
     !baseEntry.sessionFile && fallbackSessionFile

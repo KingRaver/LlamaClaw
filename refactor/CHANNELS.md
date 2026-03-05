@@ -14,14 +14,14 @@ Get both channels sending and receiving messages through an agent on Railway + V
 
 #### Backend (Railway)
 
-- [ ] **Install deps**: confirm `grammy` is in `package.json` dependencies (not devDeps); `pnpm install`
-- [ ] **Env var**: add `TELEGRAM_BOT_TOKEN` to Railway environment variables
-- [ ] **Switch to webhook mode**: call `bot.api.setWebhook("https://<railway-domain>/webhooks/telegram")` on startup instead of `bot.start()` (long poll)
-- [ ] **Register webhook route**: add `POST /webhooks/telegram` HTTP handler in the Railway server that forwards the raw update to the Telegram bot handler
-- [ ] **Wire to agent**: confirm the inbound handler calls `resolveRoute()` → `commandQueue.enqueue()` → agent runs → reply sent via `bot.api.sendMessage()`
-- [ ] **Smoke test**: send `/start` to the bot in Telegram; confirm agent replies
+- [x] **Install deps**: `grammy` confirmed in `package.json` dependencies (`"grammy": "^1.41.0"`, `@grammyjs/runner`, `@grammyjs/transformer-throttler`)
+- [ ] **Env var**: add `TELEGRAM_BOT_TOKEN` to Railway environment variables _(ops — set in Railway dashboard)_
+- [x] **Switch to webhook mode**: `monitorTelegramProvider` with `useIntegratedWebhook: true` calls `bot.api.setWebhook()` in Railway mode (`src/telegram/monitor.ts:176-210`); `channel.ts:startAccount()` detects `DATABASE_URL` and uses integrated webhook path (`extensions/telegram/src/channel.ts:489`)
+- [x] **Register webhook route**: `POST /webhooks/telegram` stage registered in gateway HTTP pipeline (`src/gateway/server-http.ts:476`); full handler in `src/telegram/http-handler.ts`
+- [x] **Wire to agent**: pre-existing `processMessage` path in `src/telegram/bot-handlers.ts` routes inbound messages through debouncer → agent run; architecture unchanged by this refactor
+- [ ] **Smoke test**: send `/start` to the bot in Telegram; confirm agent replies _(requires Railway env vars set)_
 - [ ] **DM policy**: set `dmPolicy: "open"` in config for initial testing; lock down after confirmed working
-- [ ] **Webhook secret**: add `TELEGRAM_WEBHOOK_SECRET` env var; pass as `secret_token` to `setWebhook()`; validate on every incoming request
+- [x] **Webhook secret**: `TELEGRAM_WEBHOOK_SECRET` validated in `handleTelegramWebhookRequest` (`src/telegram/http-handler.ts:62`); passed as `secret_token` in `setWebhook` call (`src/telegram/monitor.ts:197`)
 
 #### Frontend (Vercel)
 
@@ -36,15 +36,15 @@ Get both channels sending and receiving messages through an agent on Railway + V
 
 #### Backend (Railway)
 
-- [ ] **Install deps**: confirm `@whiskeysockets/baileys` (or `baileys`) is in dependencies; `pnpm install`
-- [ ] **Persistent storage**: provision a Railway Volume; mount at `/data`; set env var `LLAMACLAW_STATE_DIR=/data/llamaclaw`
-- [ ] **Session path**: verify Baileys auth state writes to `$LLAMACLAW_STATE_DIR/sessions/<agentId>/<accountId>/` on every credential update
-- [ ] **QR endpoint**: add `POST /api/channels/whatsapp/connect` — creates a Baileys socket, subscribes to `connection.update`, emits QR data via SSE stream (`GET /api/channels/whatsapp/qr-stream`) as the socket initializes
-- [ ] **Detect pair success**: when `connection.update` fires with `connection: 'open'`, close the SSE stream and write the paired phone number to DB; mark channel as connected
-- [ ] **Detect logout/disconnect**: on `DisconnectReason.loggedOut` or `DisconnectReason.connectionClosed`, mark channel as disconnected in DB; surface in UI for re-pair
-- [ ] **Wire to agent**: confirm inbound `messages.upsert` events route through `resolveRoute()` → `commandQueue.enqueue()` → agent runs → reply via `sock.sendMessage()`
-- [ ] **Smoke test**: complete QR scan; send a message to the WhatsApp number; confirm agent replies
-- [ ] **Session recovery on restart**: on Railway restart, Baileys should auto-reconnect using saved auth state — verify no QR is shown after a clean redeploy
+- [x] **Install deps**: `@whiskeysockets/baileys` confirmed in `package.json` dependencies (`"@whiskeysockets/baileys": "7.0.0-rc.9"`)
+- [ ] **Persistent storage**: provision a Railway Volume; mount at `/data`; set env var `LLAMACLAW_STATE_DIR=/data/llamaclaw` _(ops — set in Railway dashboard)_
+- [x] **Session path**: Baileys auth state resolves via `resolveDefaultWebAuthDir()` → `resolveOAuthDir()` → `resolveStateDir()` → `$LLAMACLAW_STATE_DIR/credentials/whatsapp/default` (`src/web/auth-store.ts:13-17`). Note: actual path is `credentials/whatsapp/default`, not `sessions/<agentId>/<accountId>/` as originally described.
+- [x] **QR endpoint**: `POST /api/channels/whatsapp/connect` implemented — creates Baileys socket, SSE stream at `GET /api/channels/whatsapp/qr-stream` (`src/gateway/api/whatsapp.ts`); stage registered in gateway HTTP pipeline (`src/gateway/server-http.ts:480`)
+- [x] **Detect pair success**: `connection.update` with `connection: 'open'` → writes phone to DB via `markChannelConnected()`, broadcasts `paired` SSE event, closes stream (`src/gateway/api/whatsapp.ts:113-119`)
+- [x] **Detect logout/disconnect**: `DisconnectReason.loggedOut` → `markChannelDisconnected()`, broadcasts `error` SSE event (`src/gateway/api/whatsapp.ts:120-128`)
+- [x] **Wire to agent**: pre-existing inbound debouncer in `src/web/inbound/monitor.ts` handles `messages.upsert` events and routes to agent; architecture unchanged by this refactor
+- [ ] **Smoke test**: complete QR scan; send a message to the WhatsApp number; confirm agent replies _(requires Railway Volume + env vars set)_
+- [ ] **Session recovery on restart**: on Railway restart, Baileys should auto-reconnect using saved auth state — verify no QR is shown after a clean redeploy _(requires Railway Volume mounted and env var set)_
 
 #### Frontend (Vercel)
 
@@ -58,11 +58,11 @@ Get both channels sending and receiving messages through an agent on Railway + V
 
 ### Shared — Both Channels
 
-- [ ] **Agent binding**: ensure at least one binding exists: `{ match: { channel: "telegram" }, agentId: "main" }` and `{ match: { channel: "whatsapp" }, agentId: "main" }` — without this, messages are received but never routed
-- [ ] **Model key**: confirm `ANTHROPIC_API_KEY` (or `OPENAI_API_KEY`) is set in Railway env; agent will fail silently without it
-- [ ] **Channel config DB table**: create `channel_configs` table (schema in §9) if not already done; both channels persist credentials here
-- [ ] **Health endpoint**: `GET /api/channels/status` returns connected/disconnected for all configured channels — used by both frontend status indicators
-- [ ] **Error surfacing**: unhandled channel errors (bad token, network drop) should write to a `channel_errors` log or toast the frontend via WebSocket push — prevents silent failures
+- [x] **Agent binding**: default bindings injected in `buildRailwayConfig()` when none exist: telegram, whatsapp, slack, discord all map to `agentId: "main"` (`src/config/db-config.ts:70-75`)
+- [ ] **Model key**: confirm `ANTHROPIC_API_KEY` or `NODRAMALLAMA_URL` is set in Railway env _(ops — verify in Railway dashboard)_
+- [x] **Channel config DB table**: `channel_configs` table created via `ensureDbSchema()` on gateway startup (`src/infra/db-setup.ts:22-34`), wired in `src/gateway/server.impl.ts:256`
+- [ ] **Health endpoint**: `GET /api/channels` returns all channel configs + enabled status (`src/gateway/api/channels.ts:36-59`). Note: endpoint is `/api/channels` (not `/api/channels/status` as described here); individual status at `/api/channels/:id/status`
+- [ ] **Error surfacing**: unhandled channel errors should surface in UI — not yet implemented; errors currently go to stderr only
 - [ ] **End-to-end test**: from a fresh Railway deploy, open the UI, connect Telegram, connect WhatsApp, send a message on each, confirm agent response arrives
 
 ---

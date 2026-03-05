@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { isDbAvailable } from "../../infra/db.js";
 import { saveJsonFile } from "../../infra/json-file.js";
 import { resolveUserPath } from "../../utils.js";
 import { resolveOpenClawAgentDir } from "../agent-paths.js";
@@ -22,6 +23,10 @@ export function resolveAuthStorePathForDisplay(agentDir?: string): string {
 }
 
 export function ensureAuthStoreFile(pathname: string) {
+  // In Railway mode there is no local filesystem for credentials.
+  if (isDbAvailable()) {
+    return;
+  }
   if (fs.existsSync(pathname)) {
     return;
   }

@@ -2,6 +2,47 @@
 
 ---
 
+## LlamaClaw — Phases 2–7: PostgreSQL Session Storage, Vector Memory, Credentials, Media, Logging, and Cloud Hardening
+
+### Changes
+
+- Railway/Cloud: add `sessions` and `messages` tables to `ensureDbSchema()` for PostgreSQL-backed session transcript storage; add `initSessionStoreFromDb()` for cache pre-population at gateway startup.
+- Railway/Cloud: refactor `src/config/sessions/store.ts` — in Railway mode `loadSessionStore()` returns from in-memory cache only; `saveSessionStoreUnlocked()` upserts each session entry to the `sessions` table via a `pg.PoolClient` transaction; `updateSessionStore()` reads from DB inside the file lock instead of the filesystem.
+- Railway/Cloud: refactor `src/config/sessions/session-file.ts` — in Railway mode `resolveAndPersistSessionFile()` returns a `db:<sessionId>` synthetic path and persists the session entry to the store, skipping all filesystem path resolution.
+- Railway/Cloud: refactor `src/memory/session-files.ts` — in Railway mode `listSessionFilesForAgent()` queries the `messages` table for distinct `session_id` values and returns `db:<sessionId>` synthetic paths; falls back to filesystem `.jsonl` enumeration in local mode.
+- Railway/Cloud: add `chunks_vec` and `embedding_cache` pgvector tables to `ensureDbSchema()`, guarded by `CREATE EXTENSION IF NOT EXISTS vector` inside a try/catch so Railway deployments without the extension degrade gracefully.
+- Railway/Cloud: add Railway guard to `ensureWatcher()` in `src/memory/manager-sync-ops.ts` — skips chokidar filesystem watching when `isDbAvailable()` returns true (no local session files to watch in cloud mode).
+- Railway/Cloud: add `oauth_tokens` and `auth_profiles` tables to `ensureDbSchema()` for future full PostgreSQL credential storage.
+- Railway/Cloud: add Railway guards to `src/agents/auth-profiles/store.ts` — `loadAuthProfileStoreForAgent()` returns an empty store, `saveAuthProfileStore()` no-ops, and `updateAuthProfileStoreWithLock()` skips the file lock; credentials are sourced from env vars via `buildRailwayConfig()` in cloud deployments.
+- Railway/Cloud: add Railway guard to `src/agents/auth-profiles/paths.ts` — `ensureAuthStoreFile()` returns immediately in Railway mode (no local filesystem for credentials).
+- Railway/Cloud: refactor `src/media/store.ts` — in Railway mode `resolveMediaDir()` returns `os.tmpdir()/llamaclaw-media` (ephemeral, fits 2-minute media TTL); `ensureMediaDir()` skips the `0o700` mode restriction.
+- Railway/Cloud: refactor `src/logging/logger.ts` — in Railway mode `buildLogger()` attaches a stdout JSON transport (`process.stdout.write`) only, skipping `fs.mkdirSync` and file append transport; Railway log aggregation handles retention.
+- Railway/Cloud: add Railway guard to `src/infra/bonjour.ts` `isDisabledByEnv()` — returns `true` immediately in Railway mode, disabling mDNS/Bonjour service discovery (not applicable in cloud deployments).
+- Railway/Cloud: add Railway-mode path guards to `src/config/paths.ts` — `resolveConfigPath()` throws in Railway mode; `resolveConfigPathCandidate()` skips filesystem scan in Railway mode.
+- Railway/Cloud: add Railway guard to `src/infra/gateway-lock.ts` — `acquireGatewayLock()` returns `null` in Railway mode (no local lock files).
+- Railway/Cloud: add Railway guard to `src/logging/config.ts` — returns `undefined` in Railway mode (no log config file).
+- Web UI: add Telegram token validate button (`POST /api/channels/telegram/validate`) with inline bot username display on success and inline error surface on failure.
+- Web UI: add WhatsApp connect flow using `fetch()` + `ReadableStream` SSE (EventSource replaced to support `Authorization` header); streams `qr`, `paired`, and `error` events from gateway; shows QR image, success state with phone number and Unlink button, reconnect prompt, and 30-second timeout error state.
+- Web UI: add 30-second health polling via `startChannelsPolling()` for all channel statuses; SSE and HTTP errors surfaced inline.
+
+---
+
+## LlamaClaw — Phase 1: Cloud Config + Channel Integration
+
+### Changes
+
+- Railway/Cloud: add PostgreSQL-backed config storage (`src/infra/db.ts`, `src/infra/db-setup.ts`) with lazy `pg.Pool`, idempotent schema setup for `config_entries` and `channel_configs`, and `isDbAvailable()` guard so local dev is unaffected.
+- Railway/Cloud: add `isRailwayMode()` export and Railway-aware `resolveStateDir()` in `src/config/paths.ts`; in Railway mode, state dir resolves to `LLAMACLAW_STATE_DIR` or `/data/llamaclaw` directly (no home dir scan).
+- Railway/Cloud: add `loadConfigFromDb()`, `updateConfigInDb()`, and `buildRailwayConfig()` in `src/config/db-config.ts`; `writeConfigFile()` routes to DB when `isRailwayMode()`. Default channel→agent bindings (telegram, whatsapp, slack, discord → `main`) are injected when none exist.
+- Gateway/Cloud: wire `ensureDbSchema()` and `buildRailwayConfig()` into gateway startup (`src/gateway/server.impl.ts`) so Railway deployments auto-provision schema and hydrate config from DB on first boot.
+- Telegram/Webhook: add `src/telegram/http-handler.ts` — grammy webhook handler for `POST /webhooks/telegram` with `x-telegram-bot-api-secret-token` validation, 1 MB body cap, and bot registry (`setActiveTelegramBotForWebhook`).
+- Telegram/Webhook: add `useIntegratedWebhook` option to `MonitorTelegramOpts`; in Railway mode, Telegram channel startup registers the bot with the gateway webhook handler and calls `setWebhook()` instead of starting a standalone server.
+- Gateway/API: add `src/gateway/api/channels.ts` — `GET /api/channels`, `GET /api/channels/:id/status`, `POST /api/channels/:id/config`, and `POST /api/channels/telegram/validate` endpoints.
+- Gateway/API: add `src/gateway/api/whatsapp.ts` — WhatsApp QR pairing flow over SSE (`POST /api/channels/whatsapp/connect`, `GET /api/channels/whatsapp/qr-stream`, `POST /api/channels/whatsapp/disconnect`, `GET /api/channels/whatsapp/status`).
+- Gateway/HTTP: add `channel-api`, `telegram-webhook`, and `whatsapp-api` stages to the gateway HTTP pipeline (`src/gateway/server-http.ts`).
+
+---
+
 > **LlamaClaw fork begins here.**
 > All entries below this line are inherited from the OpenClaw upstream codebase and predate the fork.
 > They are preserved for historical reference only. LlamaClaw-specific changes will appear above this marker.

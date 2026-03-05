@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Logger as TsLogger } from "tslog";
 import type { OpenClawConfig } from "../config/types.js";
+import { isDbAvailable } from "../infra/db.js";
 import { resolvePreferredLlamaClawTmpDir } from "../infra/tmp-openclaw-dir.js";
 import { readLoggingConfig } from "./config.js";
 import type { ConsoleStyle } from "./console.js";
@@ -71,7 +72,9 @@ function resolveSettings(): ResolvedSettings {
     }
   }
   const defaultLevel =
-    process.env.VITEST === "true" && process.env.LLAMACLAW_TEST_FILE_LOG !== "1" ? "silent" : "info";
+    process.env.VITEST === "true" && process.env.LLAMACLAW_TEST_FILE_LOG !== "1"
+      ? "silent"
+      : "info";
   const fromConfig = normalizeLogLevel(cfg?.level, defaultLevel);
   const envLevel = resolveEnvLogLevelOverride();
   const level = envLevel ?? fromConfig;
@@ -99,6 +102,29 @@ export function isFileLogLevelEnabled(level: LogLevel): boolean {
 }
 
 function buildLogger(settings: ResolvedSettings): TsLogger<LogObj> {
+  const logger = new TsLogger<LogObj>({
+    name: "openclaw",
+    minLevel: levelToMinLevel(settings.level),
+    type: "hidden", // no ansi formatting
+  });
+
+  // In Railway mode, write structured JSON to stdout only — no file I/O.
+  if (isDbAvailable()) {
+    logger.attachTransport((logObj: LogObj) => {
+      try {
+        const time = formatLocalIsoWithOffset(logObj.date ?? new Date());
+        const line = JSON.stringify({ ...logObj, time });
+        process.stdout.write(`${line}\n`);
+      } catch {
+        // never block on logging failures
+      }
+    });
+    for (const transport of externalTransports) {
+      attachExternalTransport(logger, transport);
+    }
+    return logger;
+  }
+
   fs.mkdirSync(path.dirname(settings.file), { recursive: true });
   // Clean up stale rolling logs when using a dated log filename.
   if (isRollingPath(settings.file)) {
@@ -106,11 +132,6 @@ function buildLogger(settings: ResolvedSettings): TsLogger<LogObj> {
   }
   let currentFileBytes = getCurrentLogFileBytes(settings.file);
   let warnedAboutSizeCap = false;
-  const logger = new TsLogger<LogObj>({
-    name: "openclaw",
-    minLevel: levelToMinLevel(settings.level),
-    type: "hidden", // no ansi formatting
-  });
 
   logger.attachTransport((logObj: LogObj) => {
     try {

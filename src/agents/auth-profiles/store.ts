@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import type { OAuthCredentials } from "@mariozechner/pi-ai";
 import { resolveOAuthPath } from "../../config/paths.js";
+import { isDbAvailable } from "../../infra/db.js";
 import { withFileLock } from "../../infra/file-lock.js";
 import { loadJsonFile, saveJsonFile } from "../../infra/json-file.js";
 import { AUTH_STORE_LOCK_OPTIONS, AUTH_STORE_VERSION, log } from "./constants.js";
@@ -81,6 +82,12 @@ export async function updateAuthProfileStoreWithLock(params: {
   agentDir?: string;
   updater: (store: AuthProfileStore) => boolean;
 }): Promise<AuthProfileStore | null> {
+  // In Railway mode, credentials are env-var based — skip file operations.
+  if (isDbAvailable()) {
+    const store = ensureAuthProfileStore(params.agentDir);
+    params.updater(store);
+    return store;
+  }
   const authPath = resolveAuthStorePath(params.agentDir);
   ensureAuthStoreFile(authPath);
 
@@ -375,6 +382,11 @@ function loadAuthProfileStoreForAgent(
   agentDir?: string,
   options?: LoadAuthProfileStoreOptions,
 ): AuthProfileStore {
+  // In Railway mode, credentials come from env vars via buildRailwayConfig().
+  // There is no local filesystem — return an empty store.
+  if (isDbAvailable()) {
+    return { version: AUTH_STORE_VERSION, profiles: {} };
+  }
   const readOnly = options?.readOnly === true;
   const authPath = resolveAuthStorePath(agentDir);
   const asStore = loadCoercedStore(authPath);
@@ -482,6 +494,10 @@ export function ensureAuthProfileStore(
 }
 
 export function saveAuthProfileStore(store: AuthProfileStore, agentDir?: string): void {
+  // In Railway mode, credentials are env-var based — no file to write.
+  if (isDbAvailable()) {
+    return;
+  }
   const authPath = resolveAuthStorePath(agentDir);
   const profiles = Object.fromEntries(
     Object.entries(store.profiles).map(([profileId, credential]) => {

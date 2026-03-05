@@ -1,7 +1,9 @@
 import { connectGateway } from "./app-gateway.ts";
 import {
+  startChannelsPolling,
   startLogsPolling,
   startNodesPolling,
+  stopChannelsPolling,
   stopLogsPolling,
   stopNodesPolling,
   startDebugPolling,
@@ -50,6 +52,7 @@ export function handleConnected(host: LifecycleHost) {
   window.addEventListener("popstate", host.popStateHandler);
   connectGateway(host as unknown as Parameters<typeof connectGateway>[0]);
   startNodesPolling(host as unknown as Parameters<typeof startNodesPolling>[0]);
+  startChannelsPolling(host as unknown as Parameters<typeof startChannelsPolling>[0]);
   if (host.tab === "logs") {
     startLogsPolling(host as unknown as Parameters<typeof startLogsPolling>[0]);
   }
@@ -67,6 +70,7 @@ export function handleDisconnected(host: LifecycleHost) {
   stopNodesPolling(host as unknown as Parameters<typeof stopNodesPolling>[0]);
   stopLogsPolling(host as unknown as Parameters<typeof stopLogsPolling>[0]);
   stopDebugPolling(host as unknown as Parameters<typeof stopDebugPolling>[0]);
+  stopChannelsPolling(host as unknown as Parameters<typeof stopChannelsPolling>[0]);
   host.client?.stop();
   host.client = null;
   host.connected = false;

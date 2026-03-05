@@ -8,6 +8,7 @@ import { resolveAgentDir } from "../agents/agent-scope.js";
 import { ResolvedMemorySearchConfig } from "../agents/memory-search.js";
 import { type OpenClawConfig } from "../config/config.js";
 import { resolveSessionTranscriptsDirForAgent } from "../config/sessions/paths.js";
+import { isDbAvailable } from "../infra/db.js";
 import { createSubsystemLogger } from "../logging/subsystem.js";
 import { onSessionTranscriptUpdate } from "../sessions/transcript-events.js";
 import { resolveUserPath } from "../utils.js";
@@ -354,6 +355,10 @@ export abstract class MemoryManagerSyncOps {
   }
 
   protected ensureWatcher() {
+    // In Railway mode there is no local filesystem to watch; skip chokidar.
+    if (isDbAvailable()) {
+      return;
+    }
     if (!this.sources.has("memory") || !this.settings.sync.watch || this.watcher) {
       return;
     }

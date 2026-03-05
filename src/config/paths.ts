@@ -156,11 +156,16 @@ export function resolveCanonicalConfigPath(
 /**
  * Resolve the active config path by preferring existing config candidates
  * before falling back to the canonical path.
+ *
+ * In Railway mode, skip the filesystem scan — config is loaded from DB/env vars.
  */
 export function resolveConfigPathCandidate(
   env: NodeJS.ProcessEnv = process.env,
   homedir: () => string = envHomedir(env),
 ): string {
+  if (isRailwayMode(env)) {
+    return resolveCanonicalConfigPath(env, resolveStateDir(env, homedir));
+  }
   const candidates = resolveDefaultConfigCandidates(env, homedir);
   const existing = candidates.find((candidate) => {
     try {
@@ -177,12 +182,18 @@ export function resolveConfigPathCandidate(
 
 /**
  * Active config path (prefers existing config files).
+ *
+ * In Railway mode, throws — there is no config file on Railway.
+ * Config is loaded from PostgreSQL + env vars via buildRailwayConfig().
  */
 export function resolveConfigPath(
   env: NodeJS.ProcessEnv = process.env,
   stateDir: string = resolveStateDir(env, envHomedir(env)),
   homedir: () => string = envHomedir(env),
 ): string {
+  if (isRailwayMode(env)) {
+    throw new Error("resolveConfigPath: no config file in Railway mode — use DB or env vars");
+  }
   const override = env.LLAMACLAW_CONFIG_PATH?.trim() || env.OPENCLAW_CONFIG_PATH?.trim();
   if (override) {
     return resolveUserPath(override, env, homedir);

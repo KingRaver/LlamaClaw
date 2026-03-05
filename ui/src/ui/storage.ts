@@ -47,14 +47,16 @@ export function loadSettings(): UiSettings {
 
   try {
     // Migrate from legacy key on first load.
-    const raw = localStorage.getItem(KEY) ?? (() => {
-      const legacy = localStorage.getItem(LEGACY_KEY);
-      if (legacy !== null) {
-        localStorage.setItem(KEY, legacy);
-        localStorage.removeItem(LEGACY_KEY);
-      }
-      return legacy;
-    })();
+    const raw =
+      localStorage.getItem(KEY) ??
+      (() => {
+        const legacy = localStorage.getItem(LEGACY_KEY);
+        if (legacy !== null) {
+          localStorage.setItem(KEY, legacy);
+          localStorage.removeItem(LEGACY_KEY);
+        }
+        return legacy;
+      })();
     if (!raw) {
       return defaults;
     }

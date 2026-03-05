@@ -28,10 +28,10 @@
 
 ### A4 — Cloud config backend (`src/config/io.ts`)
 
-- [x] Add `loadConfigFromDb()` — reads `config_entries`, deep-merges into partial config
-- [x] Add `updateConfigInDb(patch)` — upserts `config_entries` rows
-- [x] Modify `loadConfig()` — when `isDbAvailable()`, use DB path; else existing file path
-- [x] Modify `updateConfig()` / `writeConfigFile()` — when `isDbAvailable()`, write to DB; else file
+- [x] Add `loadConfigFromDb()` — reads `config_entries`, deep-merges into partial config (`src/config/db-config.ts`)
+- [x] Add `updateConfigInDb(patch)` — upserts `config_entries` rows (`src/config/db-config.ts`)
+- [x] `loadConfig()` uses DB in Railway mode — via `runtimeConfigSnapshot` set by `buildRailwayConfig()` at gateway startup (`src/config/io.ts:1358`); returns snapshot directly, skips file I/O
+- [x] `writeConfigFile()` — checks `isRailwayMode()` at line 1397, calls `updateConfigInDb()` + `setRuntimeConfigSnapshot()`, returns before file write (`src/config/io.ts:1392-1401`)
 
 ### A5 — Railway-aware path resolution (`src/config/paths.ts`)
 
@@ -42,8 +42,8 @@
 
 ### A6 — Confirm local-only env vars are no-ops in Railway mode
 
-- [x] `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR` are skipped when `isRailwayMode()`
-- [x] Keep `LLAMACLAW_STATE_DIR` — required for WhatsApp Baileys sessions on Railway Volume
+- [ ] `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR` — these are still read by `paths.ts` without any `isRailwayMode()` guard; they are effectively no-ops only because Railway won't have them set, not because the code skips them. Explicit guards still needed.
+- [x] Keep `LLAMACLAW_STATE_DIR` — required for WhatsApp Baileys sessions on Railway Volume; `resolveStateDir()` correctly uses it in Railway mode (`src/config/paths.ts:89`)
 
 ---
 
@@ -77,7 +77,7 @@
 
 - [x] Create `src/gateway/api/channels.ts`
 - [x] `GET /api/channels` — query `channel_configs`, return list with status
-- [x] `GET /api/channels/:id/status` — call channel health probe
+- [x] `GET /api/channels/:id/status` — returns `enabled` flag from `channel_configs` DB row (note: does not call a live channel health probe — returns persisted state only)
 - [x] `POST /api/channels/:id/config` — upsert `channel_configs`, trigger channel restart
 - [x] `POST /api/channels/telegram/validate` — call `bot.api.getMe()` with supplied token
 - [x] Add `channel-api` stage to `src/gateway/server-http.ts`
@@ -90,7 +90,7 @@
 
 ### B6 — WhatsApp Baileys session path verification
 
-- [x] Confirm `makeWASocket()` auth state dir derives from `resolveStateDir()` in `src/web/inbound.ts`
+- [x] Confirm auth state dir derives from `resolveStateDir()`: `WA_WEB_AUTH_DIR` = `resolveDefaultWebAuthDir()` → `resolveOAuthDir()` → `resolveStateDir()` → `$LLAMACLAW_STATE_DIR/credentials/whatsapp/default` (`src/web/auth-store.ts:13-17`, not `src/web/inbound.ts`)
 - [ ] Set `LLAMACLAW_STATE_DIR=/data/llamaclaw` in Railway env (points to Railway Volume)
 - [ ] **Test**: complete deploy; verify Baileys auto-reconnects after Railway restart (no new QR) ✓
 

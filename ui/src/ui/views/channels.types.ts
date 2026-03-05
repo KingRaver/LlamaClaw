@@ -22,10 +22,17 @@ export type ChannelsProps = {
   snapshot: ChannelsStatusSnapshot | null;
   lastError: string | null;
   lastSuccessAt: number | null;
+  // WhatsApp WebSocket flow
   whatsappMessage: string | null;
   whatsappQrDataUrl: string | null;
   whatsappConnected: boolean | null;
   whatsappBusy: boolean;
+  // WhatsApp HTTP SSE flow (cloud mode)
+  whatsappHttpSseActive: boolean;
+  whatsappHttpSseError: string | null;
+  // Telegram validate
+  telegramValidating: boolean;
+  telegramValidateResult: { ok: boolean; username?: string; error?: string } | null;
   configSchema: unknown;
   configSchemaLoading: boolean;
   configForm: Record<string, unknown> | null;
@@ -38,6 +45,9 @@ export type ChannelsProps = {
   onWhatsAppStart: (force: boolean) => void;
   onWhatsAppWait: () => void;
   onWhatsAppLogout: () => void;
+  onWhatsAppConnectHttp: () => void;
+  onWhatsAppDisconnectHttp: () => void;
+  onTelegramValidate: (token: string) => void;
   onConfigPatch: (path: Array<string | number>, value: unknown) => void;
   onConfigSave: () => void;
   onConfigReload: () => void;

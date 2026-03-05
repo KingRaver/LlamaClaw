@@ -2,6 +2,7 @@ import { logDebug, logWarn } from "../logger.js";
 import { getLogger } from "../logging.js";
 import { ignoreCiaoCancellationRejection } from "./bonjour-ciao.js";
 import { formatBonjourError } from "./bonjour-errors.js";
+import { isDbAvailable } from "./db.js";
 import { isTruthyEnvValue } from "./env.js";
 import { registerUnhandledRejectionHandler } from "./unhandled-rejections.js";
 
@@ -26,6 +27,10 @@ export type GatewayBonjourAdvertiseOpts = {
 };
 
 function isDisabledByEnv() {
+  // In Railway mode, mDNS/Bonjour discovery is not applicable.
+  if (isDbAvailable()) {
+    return true;
+  }
   if (isTruthyEnvValue(process.env.LLAMACLAW_DISABLE_BONJOUR)) {
     return true;
   }
