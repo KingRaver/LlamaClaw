@@ -13,6 +13,11 @@ type ChannelConfigFormProps = {
   onPatch: (path: Array<string | number>, value: unknown) => void;
 };
 
+type ChannelSchemaResolution = {
+  node: JsonSchema;
+  fallback: boolean;
+};
+
 function resolveSchemaNode(
   schema: JsonSchema | null,
   path: Array<string | number>,
@@ -56,6 +61,40 @@ function resolveChannelValue(
   return resolveChannelConfigValue(config, channelId) ?? {};
 }
 
+function resolveChannelSchema(
+  schema: JsonSchema | null,
+  channelId: string,
+): ChannelSchemaResolution | null {
+  const direct = resolveSchemaNode(schema, ["channels", channelId]);
+  if (direct) {
+    return { node: direct, fallback: false };
+  }
+
+  const channelsNode = resolveSchemaNode(schema, ["channels"]);
+  if (!channelsNode) {
+    return null;
+  }
+
+  if (schemaType(channelsNode) === "object") {
+    const additional = channelsNode.additionalProperties;
+    if (additional && typeof additional === "object") {
+      return { node: additional, fallback: true };
+    }
+    if (additional === true || additional === undefined) {
+      return {
+        node: {
+          type: "object",
+          additionalProperties: {},
+          description: "No structured schema is available for this channel yet.",
+        },
+        fallback: true,
+      };
+    }
+  }
+
+  return null;
+}
+
 const EXTRA_CHANNEL_FIELDS = ["groupPolicy", "streamMode", "dmPolicy"] as const;
 
 function renderExtraChannelFields(value: Record<string, unknown>) {
@@ -88,16 +127,25 @@ export function renderChannelConfigForm(props: ChannelConfigFormProps) {
   if (!normalized) {
     return nothing;
   }
-  const node = resolveSchemaNode(normalized, ["channels", props.channelId]);
-  if (!node) {
+  const resolved = resolveChannelSchema(normalized, props.channelId);
+  if (!resolved) {
     return nothing;
   }
   const configValue = props.configValue ?? {};
   const value = resolveChannelValue(configValue, props.channelId);
   return html`
+    ${
+      resolved.fallback
+        ? html`
+            <div class="callout info" style="margin-bottom: 12px">
+              This channel does not expose a guided schema yet. Add key/value config entries below.
+            </div>
+          `
+        : nothing
+    }
     <div class="config-form">
       ${renderNode({
-        schema: node,
+        schema: resolved.node,
         value,
         path: ["channels", props.channelId],
         hints: props.uiHints,

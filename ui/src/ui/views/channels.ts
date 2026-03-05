@@ -14,6 +14,7 @@ import type {
   TelegramStatus,
   WhatsAppStatus,
 } from "../types.ts";
+import { resolveChannelConfigValue } from "./channel-config-extras.ts";
 import { renderChannelConfigSection } from "./channels.config.ts";
 import { renderDiscordCard } from "./channels.discord.ts";
 import { renderGoogleChatCard } from "./channels.googlechat.ts";
@@ -226,11 +227,21 @@ function renderGenericChannelCard(
 ) {
   const label = resolveChannelLabel(props.snapshot, key);
   const status = props.snapshot?.channels?.[key] as Record<string, unknown> | undefined;
-  const configured = typeof status?.configured === "boolean" ? status.configured : undefined;
-  const running = typeof status?.running === "boolean" ? status.running : undefined;
-  const connected = typeof status?.connected === "boolean" ? status.connected : undefined;
-  const lastError = typeof status?.lastError === "string" ? status.lastError : undefined;
   const accounts = channelAccounts[key] ?? [];
+  const channelConfig = resolveChannelConfigValue(props.configForm, key);
+  const hasChannelConfig = Boolean(channelConfig && Object.keys(channelConfig).length > 0);
+  const configuredFromAccounts = accounts.some((account) => account.configured === true);
+  const runningFromAccounts = accounts.some((account) => account.running === true);
+  const connectedFromAccounts = accounts.some((account) => account.connected === true);
+  const configured =
+    typeof status?.configured === "boolean"
+      ? status.configured
+      : configuredFromAccounts || hasChannelConfig;
+  const running = typeof status?.running === "boolean" ? status.running : runningFromAccounts;
+  const connected =
+    typeof status?.connected === "boolean" ? status.connected : connectedFromAccounts;
+  const lastError = typeof status?.lastError === "string" ? status.lastError : undefined;
+  const showSetupHint = !lastError && !hasChannelConfig && accounts.length === 0;
   const accountCountLabel = renderChannelAccountCount(key, channelAccounts);
 
   return html`
@@ -250,18 +261,28 @@ function renderGenericChannelCard(
             <div class="status-list" style="margin-top: 16px;">
               <div>
                 <span class="label">Configured</span>
-                <span>${configured == null ? "n/a" : configured ? "Yes" : "No"}</span>
+                <span>${configured ? "Yes" : "No"}</span>
               </div>
               <div>
                 <span class="label">Running</span>
-                <span>${running == null ? "n/a" : running ? "Yes" : "No"}</span>
+                <span>${running ? "Yes" : "No"}</span>
               </div>
               <div>
                 <span class="label">Connected</span>
-                <span>${connected == null ? "n/a" : connected ? "Yes" : "No"}</span>
+                <span>${connected ? "Yes" : "No"}</span>
               </div>
             </div>
           `
+      }
+
+      ${
+        showSetupHint
+          ? html`
+              <div class="callout info" style="margin-top: 12px">
+                Not configured yet. Add channel settings below, then save.
+              </div>
+            `
+          : nothing
       }
 
       ${
@@ -322,7 +343,7 @@ function deriveConnectedStatus(account: ChannelAccountSnapshot): "Yes" | "No" | 
   if (hasRecentActivity(account)) {
     return "Active";
   }
-  return "n/a";
+  return "No";
 }
 
 function renderGenericAccount(account: ChannelAccountSnapshot) {
