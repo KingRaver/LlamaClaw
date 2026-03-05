@@ -16,6 +16,7 @@ import {
 import { VERSION } from "../version.js";
 import { DuplicateAgentDirError, findDuplicateAgentDirs } from "./agent-dirs.js";
 import { rotateConfigBackups } from "./backup-rotation.js";
+import { updateConfigInDb } from "./db-config.js";
 import {
   applyCompactionDefaults,
   applyContextPruningDefaults,
@@ -43,7 +44,12 @@ import { findLegacyConfigIssues } from "./legacy.js";
 import { applyMergePatch } from "./merge-patch.js";
 import { normalizeExecSafeBinProfilesInConfig } from "./normalize-exec-safe-bin.js";
 import { normalizeConfigPaths } from "./normalize-paths.js";
-import { resolveConfigPath, resolveDefaultConfigCandidates, resolveStateDir } from "./paths.js";
+import {
+  isRailwayMode,
+  resolveConfigPath,
+  resolveDefaultConfigCandidates,
+  resolveStateDir,
+} from "./paths.js";
 import { isBlockedObjectKey } from "./prototype-keys.js";
 import { applyConfigOverrides } from "./runtime-overrides.js";
 import type { OpenClawConfig, ConfigFileSnapshot, LegacyConfigIssue } from "./types.js";
@@ -1387,6 +1393,13 @@ export async function writeConfigFile(
   cfg: OpenClawConfig,
   options: ConfigWriteOptions = {},
 ): Promise<void> {
+  // In Railway mode, persist to PostgreSQL instead of the filesystem.
+  if (isRailwayMode()) {
+    await updateConfigInDb(cfg as Partial<OpenClawConfig>);
+    setRuntimeConfigSnapshot(cfg);
+    return;
+  }
+
   const io = createConfigIO();
   let nextCfg = cfg;
   if (runtimeConfigSnapshot && runtimeConfigSourceSnapshot) {

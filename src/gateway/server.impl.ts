@@ -13,11 +13,14 @@ import {
   CONFIG_PATH,
   type OpenClawConfig,
   isNixMode,
+  isRailwayMode,
   loadConfig,
   migrateLegacyConfig,
   readConfigFileSnapshot,
+  setRuntimeConfigSnapshot,
   writeConfigFile,
 } from "../config/config.js";
+import { buildRailwayConfig } from "../config/db-config.js";
 import { applyPluginAutoEnable } from "../config/plugin-auto-enable.js";
 import { resolveMainSessionKey } from "../config/sessions.js";
 import { clearAgentRunContext, onAgentEvent } from "../infra/agent-events.js";
@@ -26,6 +29,7 @@ import {
   resolveControlUiRootOverrideSync,
   resolveControlUiRootSync,
 } from "../infra/control-ui-assets.js";
+import { ensureDbSchema } from "../infra/db-setup.js";
 import { isDiagnosticsEnabled } from "../infra/diagnostic-events.js";
 import { logAcceptedEnvOption } from "../infra/env.js";
 import { createExecApprovalForwarder } from "../infra/exec-approval-forwarder.js";
@@ -244,6 +248,18 @@ export async function startGatewayServer(
     throw new Error(
       `Invalid config at ${configSnapshot.path}.\n${issues}\nRun "${formatCliCommand("openclaw doctor")}" to repair, then retry.`,
     );
+  }
+
+  // Railway mode: create DB schema + merge config_entries + inject default bindings.
+  if (isRailwayMode()) {
+    try {
+      await ensureDbSchema();
+    } catch (err) {
+      log.warn(`gateway: Railway DB schema setup failed (non-fatal): ${String(err)}`);
+    }
+    const railwayConfig = await buildRailwayConfig(configSnapshot.config);
+    setRuntimeConfigSnapshot(railwayConfig);
+    configSnapshot = { ...configSnapshot, config: railwayConfig };
   }
 
   const autoEnable = applyPluginAutoEnable({ config: configSnapshot.config, env: process.env });

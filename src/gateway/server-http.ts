@@ -14,6 +14,9 @@ import { loadConfig } from "../config/config.js";
 import type { createSubsystemLogger } from "../logging/subsystem.js";
 import { safeEqualSecret } from "../security/secret-equal.js";
 import { handleSlackHttpRequest } from "../slack/http/index.js";
+import { handleTelegramWebhookRequest } from "../telegram/http-handler.js";
+import { handleChannelApiRequest } from "./api/channels.js";
+import { handleWhatsAppApiRequest } from "./api/whatsapp.js";
 import {
   AUTH_RATE_LIMIT_SCOPE_HOOK_AUTH,
   createAuthRateLimiter,
@@ -462,8 +465,20 @@ export function createGatewayHttpServer(opts: {
             }),
         },
         {
+          name: "channel-api",
+          run: () => handleChannelApiRequest(req, res),
+        },
+        {
           name: "slack",
           run: () => handleSlackHttpRequest(req, res),
+        },
+        {
+          name: "telegram-webhook",
+          run: () => handleTelegramWebhookRequest(req, res),
+        },
+        {
+          name: "whatsapp-api",
+          run: () => handleWhatsAppApiRequest(req, res),
         },
       ];
 

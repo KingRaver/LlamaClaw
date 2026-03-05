@@ -58,9 +58,22 @@ export function resolveNewStateDir(homedir: () => string = resolveDefaultHomeDir
 }
 
 /**
+ * Returns true when running in Railway (cloud) mode.
+ * Detected by the presence of DATABASE_URL — required for all cloud deployments.
+ * In Railway mode, filesystem-based config/OAuth paths are not used;
+ * config is loaded from env vars + PostgreSQL, and state is on a mounted Volume.
+ */
+export function isRailwayMode(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.DATABASE_URL?.trim());
+}
+
+/**
  * State directory for mutable data (sessions, logs, caches).
  * Can be overridden via LLAMACLAW_STATE_DIR (or legacy OPENCLAW_STATE_DIR).
  * Default: ~/.llamaclaw
+ *
+ * In Railway mode: returns LLAMACLAW_STATE_DIR (required — should point to a Railway Volume)
+ * or falls back to "/data/llamaclaw". No home dir scan is performed.
  */
 export function resolveStateDir(
   env: NodeJS.ProcessEnv = process.env,
@@ -71,6 +84,12 @@ export function resolveStateDir(
     env.LLAMACLAW_STATE_DIR?.trim() ||
     env.OPENCLAW_STATE_DIR?.trim() ||
     env.CLAWDBOT_STATE_DIR?.trim();
+
+  // Railway mode: skip home dir scanning — use Volume mount path directly.
+  if (isRailwayMode(env)) {
+    return override ?? "/data/llamaclaw";
+  }
+
   if (override) {
     return resolveUserPath(override, env, effectiveHomedir);
   }
@@ -164,13 +183,11 @@ export function resolveConfigPath(
   stateDir: string = resolveStateDir(env, envHomedir(env)),
   homedir: () => string = envHomedir(env),
 ): string {
-  const override =
-    env.LLAMACLAW_CONFIG_PATH?.trim() || env.OPENCLAW_CONFIG_PATH?.trim();
+  const override = env.LLAMACLAW_CONFIG_PATH?.trim() || env.OPENCLAW_CONFIG_PATH?.trim();
   if (override) {
     return resolveUserPath(override, env, homedir);
   }
-  const stateOverride =
-    env.LLAMACLAW_STATE_DIR?.trim() || env.OPENCLAW_STATE_DIR?.trim();
+  const stateOverride = env.LLAMACLAW_STATE_DIR?.trim() || env.OPENCLAW_STATE_DIR?.trim();
   const candidates = [
     path.join(stateDir, CONFIG_FILENAME),
     ...LEGACY_CONFIG_FILENAMES.map((name) => path.join(stateDir, name)),
