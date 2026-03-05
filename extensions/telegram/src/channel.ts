@@ -488,8 +488,13 @@ export const telegramPlugin: ChannelPlugin<ResolvedTelegramAccount, TelegramProb
       // instead of starting a standalone HTTP server on port 8787.
       const isRailway = Boolean(process.env.DATABASE_URL?.trim());
       if (isRailway) {
-        const baseUrl =
-          process.env.LLAMACLAW_WEBHOOK_BASE_URL?.trim() || process.env.RAILWAY_STATIC_URL?.trim();
+        // LLAMACLAW_WEBHOOK_BASE_URL takes priority; fall back to Railway-provided domain vars.
+        // Railway provides RAILWAY_PUBLIC_DOMAIN (domain only, no scheme) or RAILWAY_STATIC_URL.
+        const railwayDomain = process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
+        const railwayFallback = railwayDomain
+          ? `https://${railwayDomain}`
+          : process.env.RAILWAY_STATIC_URL?.trim();
+        const baseUrl = process.env.LLAMACLAW_WEBHOOK_BASE_URL?.trim() || railwayFallback;
         if (baseUrl) {
           const webhookUrl = `${baseUrl.replace(/\/$/, "")}/webhooks/telegram`;
           return getTelegramRuntime().channel.telegram.monitorTelegramProvider({

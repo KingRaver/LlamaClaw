@@ -17,6 +17,7 @@ Get both channels sending and receiving messages through an agent on Railway + V
 - [x] **Install deps**: `grammy` confirmed in `package.json` dependencies (`"grammy": "^1.41.0"`, `@grammyjs/runner`, `@grammyjs/transformer-throttler`)
 - [ ] **Env var**: add `TELEGRAM_BOT_TOKEN` to Railway environment variables _(ops — set in Railway dashboard)_
 - [x] **Switch to webhook mode**: `monitorTelegramProvider` with `useIntegratedWebhook: true` calls `bot.api.setWebhook()` in Railway mode (`src/telegram/monitor.ts:176-210`); `channel.ts:startAccount()` detects `DATABASE_URL` and uses integrated webhook path (`extensions/telegram/src/channel.ts:489`)
+- [x] **Webhook base URL**: reads `LLAMACLAW_WEBHOOK_BASE_URL` (preferred) → `RAILWAY_PUBLIC_DOMAIN` (auto-prefixed `https://`) → `RAILWAY_STATIC_URL` fallback (`extensions/telegram/src/channel.ts:491-496`). Set `LLAMACLAW_WEBHOOK_BASE_URL=https://<your-railway-domain>` in Railway env.
 - [x] **Register webhook route**: `POST /webhooks/telegram` stage registered in gateway HTTP pipeline (`src/gateway/server-http.ts:476`); full handler in `src/telegram/http-handler.ts`
 - [x] **Wire to agent**: pre-existing `processMessage` path in `src/telegram/bot-handlers.ts` routes inbound messages through debouncer → agent run; architecture unchanged by this refactor
 - [ ] **Smoke test**: send `/start` to the bot in Telegram; confirm agent replies _(requires Railway env vars set)_
@@ -25,10 +26,10 @@ Get both channels sending and receiving messages through an agent on Railway + V
 
 #### Frontend (Vercel)
 
-- [ ] **Channel config form**: text input for bot token, dropdown for DM policy (`open / pairing / allowlist / disabled`)
-- [ ] **Validate button**: `POST /api/channels/telegram/validate` — calls `bot.api.getMe()` with the supplied token; returns bot username on success
-- [ ] **Save + apply**: `POST /api/channels/telegram/config` — writes token to DB, triggers gateway channel restart
-- [ ] **Status indicator**: `GET /api/channels/telegram/status` — shows "Connected (as @botname)" or error
+- [x] **Channel config form**: config form rendered via `renderChannelConfigSection` in `ui/src/ui/views/channels.telegram.ts`; uses JSON schema from gateway to auto-generate fields including `botToken` and `dmPolicy`
+- [x] **Validate button**: `POST /api/channels/telegram/validate` — implemented in `ui/src/ui/views/channels.telegram.ts`; calls `onTelegramValidate(token)` → `validateTelegramToken()` → returns `@username` on success
+- [x] **Save + apply**: channel credentials saved via WebSocket `config.save` (triggered by `handleChannelConfigSave` → `saveConfig(host)`); gateway schedules SIGUSR1 restart to reload DB config and start Telegram with new token. HTTP `POST /api/channels/telegram/config` tracks enabled-state metadata in `channel_configs`.
+- [x] **Status indicator**: `statusLabel` in `ui/src/ui/views/channels.telegram.ts` shows "Connected (as @username)", "Configured, not running", or "Not configured"; errors shown in danger callout
 
 ---
 
@@ -48,11 +49,11 @@ Get both channels sending and receiving messages through an agent on Railway + V
 
 #### Frontend (Vercel)
 
-- [ ] **Connect button**: triggers `POST /api/channels/whatsapp/connect`; UI switches to QR display mode
-- [ ] **QR display**: open `GET /api/channels/whatsapp/qr-stream` (SSE); render each `qr` event as an `<img>` using `qrcode` or `qrcode.react`; QR refreshes automatically as Baileys regenerates it
-- [ ] **Pairing success state**: on SSE `paired` event, dismiss QR; show "Connected — +1 (555) 000-0000" with an "Unlink" button
-- [ ] **Unlink**: `POST /api/channels/whatsapp/disconnect` — calls `sock.logout()`; deletes session files from `/data`; resets UI to "Connect" state
-- [ ] **Reconnect prompt**: if status probe returns `disconnected` (e.g. phone logged out the device), show a "Reconnect" banner that re-opens the QR flow
+- [x] **Connect button**: "Connect" button in `ui/src/ui/views/channels.whatsapp.ts` calls `onWhatsAppConnectHttp()` → `POST /api/channels/whatsapp/connect`; UI shows "Connecting…" while SSE stream opens
+- [x] **QR display**: SSE stream handler in `ui/src/ui/controllers/channels.ts` receives `qr` events; backend now converts raw Baileys QR string → PNG data URL via `qrcode` package (`src/gateway/api/whatsapp.ts`) so UI can render `<img src=...>` directly
+- [x] **Pairing success state**: on SSE `paired` event, QR dismissed; "Connected — +phone" shown with "Unlink" button (`ui/src/ui/views/channels.whatsapp.ts:111-121`)
+- [x] **Unlink**: "Unlink" button calls `onWhatsAppDisconnectHttp()` → `POST /api/channels/whatsapp/disconnect` → logout + delete session files + update DB
+- [x] **Reconnect prompt**: `showReconnectPrompt` computed in `channels.whatsapp.ts` when `configured && !connected && !busy`; shows danger callout with "Reconnect" button
 
 ---
 
@@ -61,9 +62,9 @@ Get both channels sending and receiving messages through an agent on Railway + V
 - [x] **Agent binding**: default bindings injected in `buildRailwayConfig()` when none exist: telegram, whatsapp, slack, discord all map to `agentId: "main"` (`src/config/db-config.ts:70-75`)
 - [ ] **Model key**: confirm `ANTHROPIC_API_KEY` or `NODRAMALLAMA_URL` is set in Railway env _(ops — verify in Railway dashboard)_
 - [x] **Channel config DB table**: `channel_configs` table created via `ensureDbSchema()` on gateway startup (`src/infra/db-setup.ts:22-34`), wired in `src/gateway/server.impl.ts:256`
-- [ ] **Health endpoint**: `GET /api/channels` returns all channel configs + enabled status (`src/gateway/api/channels.ts:36-59`). Note: endpoint is `/api/channels` (not `/api/channels/status` as described here); individual status at `/api/channels/:id/status`
-- [ ] **Error surfacing**: unhandled channel errors should surface in UI — not yet implemented; errors currently go to stderr only
-- [ ] **End-to-end test**: from a fresh Railway deploy, open the UI, connect Telegram, connect WhatsApp, send a message on each, confirm agent response arrives
+- [x] **Health endpoint**: `GET /api/channels` returns all channel_configs rows with enabled status (`src/gateway/api/channels.ts:36-59`). Individual live status at `GET /api/channels/:id/status`. Rich per-channel status (running, errors, probe data) via WebSocket `channels.status` request.
+- [x] **Error surfacing**: channel errors surface via WebSocket `channels.status` response (`lastError` field per account); UI renders danger callout in each channel card when `lastError` is set. WhatsApp SSE error events now use `{ error: "..." }` format (was `{ reason }`).
+- [ ] **End-to-end test**: from a fresh Railway deploy, open the UI, connect Telegram, connect WhatsApp, send a message on each, confirm agent response arrives _(ops — requires Railway env vars and volume set)_
 
 ---
 
