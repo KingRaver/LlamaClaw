@@ -1,4 +1,5 @@
 import type { OpenClawApp } from "./app.ts";
+import { loadChannels } from "./controllers/channels.ts";
 import { loadDebug } from "./controllers/debug.ts";
 import { loadLogs } from "./controllers/logs.ts";
 import { loadNodes } from "./controllers/nodes.ts";
@@ -7,6 +8,7 @@ type PollingHost = {
   nodesPollInterval: number | null;
   logsPollInterval: number | null;
   debugPollInterval: number | null;
+  channelsPollInterval: number | null;
   tab: string;
 };
 
@@ -66,4 +68,25 @@ export function stopDebugPolling(host: PollingHost) {
   }
   clearInterval(host.debugPollInterval);
   host.debugPollInterval = null;
+}
+
+/** Poll channel status every 30s while on the channels tab. */
+export function startChannelsPolling(host: PollingHost) {
+  if (host.channelsPollInterval != null) {
+    return;
+  }
+  host.channelsPollInterval = window.setInterval(() => {
+    if (host.tab !== "channels") {
+      return;
+    }
+    void loadChannels(host as unknown as OpenClawApp, false);
+  }, 30_000);
+}
+
+export function stopChannelsPolling(host: PollingHost) {
+  if (host.channelsPollInterval == null) {
+    return;
+  }
+  clearInterval(host.channelsPollInterval);
+  host.channelsPollInterval = null;
 }

@@ -9,6 +9,7 @@ import {
   archiveSessionTranscripts,
   cleanupArchivedSessionTranscripts,
 } from "../../gateway/session-utils.fs.js";
+import { getClient, isDbAvailable, query } from "../../infra/db.js";
 import { createSubsystemLogger } from "../../logging/subsystem.js";
 import {
   deliveryContextFromSession,
@@ -195,10 +196,61 @@ type LoadSessionStoreOptions = {
   skipCache?: boolean;
 };
 
+/** Load all session entries for a store from PostgreSQL (Railway mode only). */
+async function loadSessionStoreFromDb(storePath: string): Promise<Record<string, SessionEntry>> {
+  try {
+    const result = await query<{ session_key: string; entry: SessionEntry }>(
+      "SELECT session_key, entry FROM sessions WHERE store_path = $1",
+      [storePath],
+    );
+    const store: Record<string, SessionEntry> = {};
+    for (const row of result.rows) {
+      store[row.session_key] = row.entry;
+    }
+    return store;
+  } catch (err) {
+    log.warn("failed to load session store from DB", { storePath, err: String(err) });
+    return {};
+  }
+}
+
+/**
+ * Pre-populate the in-memory cache from PostgreSQL.
+ * Must be called at gateway startup when DATABASE_URL is set.
+ */
+export async function initSessionStoreFromDb(storePath: string): Promise<void> {
+  if (!isDbAvailable()) {
+    return;
+  }
+  const store = await loadSessionStoreFromDb(storePath);
+  normalizeSessionStore(store);
+  SESSION_STORE_CACHE.set(storePath, {
+    store: structuredClone(store),
+    loadedAt: Date.now(),
+    storePath,
+    mtimeMs: undefined,
+  });
+}
+
 export function loadSessionStore(
   storePath: string,
   opts: LoadSessionStoreOptions = {},
 ): Record<string, SessionEntry> {
+  // In Railway mode the store lives in PostgreSQL.
+  // loadSessionStore is synchronous so it returns from cache only.
+  // initSessionStoreFromDb() must be called at startup to populate the cache.
+  if (isDbAvailable()) {
+    if (!opts.skipCache) {
+      const cached = SESSION_STORE_CACHE.get(storePath);
+      if (cached) {
+        return structuredClone(cached.store);
+      }
+    }
+    // Cache miss in Railway mode — return empty; next updateSessionStore will
+    // re-read from DB asynchronously and rebuild the cache.
+    return {};
+  }
+
   // Check cache first if enabled
   if (!opts.skipCache && isSessionStoreCacheEnabled()) {
     const cached = SESSION_STORE_CACHE.get(storePath);
@@ -649,6 +701,37 @@ async function saveSessionStoreUnlocked(
 
   normalizeSessionStore(store);
 
+  // In Railway mode, persist to PostgreSQL instead of disk.
+  if (isDbAvailable()) {
+    const client = await getClient();
+    try {
+      await client.query("BEGIN");
+      for (const [sessionKey, entry] of Object.entries(store)) {
+        await client.query(
+          `INSERT INTO sessions (store_path, session_key, entry, updated_at)
+           VALUES ($1, $2, $3, now())
+           ON CONFLICT (store_path, session_key)
+           DO UPDATE SET entry = EXCLUDED.entry, updated_at = now()`,
+          [storePath, sessionKey, JSON.stringify(entry)],
+        );
+      }
+      await client.query("COMMIT");
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      log.warn("failed to save session store to DB", { storePath, err: String(err) });
+    } finally {
+      client.release();
+    }
+    // Update cache
+    SESSION_STORE_CACHE.set(storePath, {
+      store: structuredClone(store),
+      loadedAt: Date.now(),
+      storePath,
+      mtimeMs: undefined,
+    });
+    return;
+  }
+
   if (!opts?.skipMaintenance) {
     // Resolve maintenance config once (avoids repeated loadConfig() calls).
     const maintenance = { ...resolveMaintenanceConfig(), ...opts?.maintenanceOverride };
@@ -871,7 +954,10 @@ export async function updateSessionStore<T>(
 ): Promise<T> {
   return await withSessionStoreLock(storePath, async () => {
     // Always re-read inside the lock to avoid clobbering concurrent writers.
-    const store = loadSessionStore(storePath, { skipCache: true });
+    // In Railway mode, fetch from DB (async); otherwise read from disk.
+    const store = isDbAvailable()
+      ? await loadSessionStoreFromDb(storePath)
+      : loadSessionStore(storePath, { skipCache: true });
     const result = await mutator(store);
     await saveSessionStoreUnlocked(storePath, store, opts);
     return result;

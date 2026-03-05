@@ -3,7 +3,12 @@ import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
-import { resolveConfigPath, resolveGatewayLockDir, resolveStateDir } from "../config/paths.js";
+import {
+  isRailwayMode,
+  resolveConfigPath,
+  resolveGatewayLockDir,
+  resolveStateDir,
+} from "../config/paths.js";
 import { isPidAlive } from "../shared/pid-alive.js";
 
 const DEFAULT_TIMEOUT_MS = 5000;
@@ -75,7 +80,12 @@ function isGatewayArgv(args: string[]): boolean {
   }
 
   const exe = normalized[0] ?? "";
-  return exe.endsWith("/llamaclaw") || exe === "llamaclaw" || exe.endsWith("/openclaw") || exe === "openclaw";
+  return (
+    exe.endsWith("/llamaclaw") ||
+    exe === "llamaclaw" ||
+    exe.endsWith("/openclaw") ||
+    exe === "openclaw"
+  );
 }
 
 function readLinuxCmdline(pid: number): string[] | null {
@@ -206,7 +216,9 @@ export async function acquireGatewayLock(
 ): Promise<GatewayLockHandle | null> {
   const env = opts.env ?? process.env;
   const allowInTests = opts.allowInTests === true;
+  // Lock files are local-only. In Railway mode (cloud), skip lock acquisition.
   if (
+    isRailwayMode(env) ||
     env.LLAMACLAW_ALLOW_MULTI_GATEWAY === "1" ||
     (!allowInTests && (env.VITEST || env.NODE_ENV === "test"))
   ) {

@@ -1,13 +1,38 @@
 import type { OpenClawApp } from "./app.ts";
 import {
+  connectWhatsAppHttp,
+  disconnectWhatsAppHttp,
   loadChannels,
   logoutWhatsApp,
   startWhatsAppLogin,
+  validateTelegramToken,
   waitWhatsAppLogin,
 } from "./controllers/channels.ts";
 import { loadConfig, saveConfig } from "./controllers/config.ts";
 import type { NostrProfile } from "./types.ts";
 import { createNostrProfileFormState } from "./views/channels.nostr-profile-form.ts";
+
+/** Resolve HTTP Authorization header from the current app auth state. */
+function resolveHttpAuthHeader(host: OpenClawApp): string | null {
+  const deviceToken = host.hello?.auth?.deviceToken?.trim();
+  if (deviceToken) {
+    return `Bearer ${deviceToken}`;
+  }
+  const token = host.settings.token.trim();
+  if (token) {
+    return `Bearer ${token}`;
+  }
+  const password = host.password.trim();
+  if (password) {
+    return `Bearer ${password}`;
+  }
+  return null;
+}
+
+/** Sync the httpAuthHeader field on the host before HTTP API calls. */
+function syncHttpAuthHeader(host: OpenClawApp): void {
+  host.httpAuthHeader = resolveHttpAuthHeader(host);
+}
 
 export async function handleWhatsAppStart(host: OpenClawApp, force: boolean) {
   await startWhatsAppLogin(host, force);
@@ -22,6 +47,23 @@ export async function handleWhatsAppWait(host: OpenClawApp) {
 export async function handleWhatsAppLogout(host: OpenClawApp) {
   await logoutWhatsApp(host);
   await loadChannels(host, true);
+}
+
+export async function handleWhatsAppConnectHttp(host: OpenClawApp) {
+  syncHttpAuthHeader(host);
+  await connectWhatsAppHttp(host);
+  await loadChannels(host, true);
+}
+
+export async function handleWhatsAppDisconnectHttp(host: OpenClawApp) {
+  syncHttpAuthHeader(host);
+  await disconnectWhatsAppHttp(host);
+  await loadChannels(host, true);
+}
+
+export async function handleTelegramValidate(host: OpenClawApp, token: string) {
+  syncHttpAuthHeader(host);
+  await validateTelegramToken(host, token);
 }
 
 export async function handleChannelConfigSave(host: OpenClawApp) {

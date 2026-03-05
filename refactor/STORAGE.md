@@ -377,12 +377,12 @@ Until then: **one PostgreSQL database, no Redis**.
 
 ### Phase 1 — Config & Path Resolution (P0)
 
-- [ ] Refactor `src/config/paths.ts` — remove all filesystem path resolution; replace with Railway env var reads (`DATABASE_URL`, `LLAMACLAW_GATEWAY_TOKEN`, etc.) and throw on any path that has no cloud equivalent
-- [ ] Refactor `src/infra/home-dir.ts` — remove home dir detection; not applicable on Railway
-- [ ] Refactor `src/config/io.ts` → `loadConfig()` — replace file read with Railway env vars + PostgreSQL config table
-- [ ] Refactor `src/config/io.ts` → `updateConfig()` — replace file write with PostgreSQL update
-- [ ] Refactor `src/config/config.ts` — wire up new load/save, remove mtime-based cache invalidation
-- [ ] Remove local-only env vars from code: `LLAMACLAW_STATE_DIR`, `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR`
+- [~] Refactor `src/config/paths.ts` — `isRailwayMode()` and `resolveStateDir()` Railway path are done; `resolveConfigPath()` still does NOT throw in Railway mode (falls through to file candidate scan); full removal of filesystem path resolution is incomplete
+- [ ] Refactor `src/infra/home-dir.ts` — home dir detection still present; not yet removed
+- [~] Refactor `src/config/io.ts` → `loadConfig()` — `buildRailwayConfig()` in `src/config/db-config.ts` overlays DB config at gateway startup via `setRuntimeConfigSnapshot()`; `loadConfig()` itself still reads from files first (existing file path not replaced)
+- [x] Refactor `src/config/io.ts` → `writeConfigFile()` — confirmed: checks `isRailwayMode()` at line 1397 and calls `updateConfigInDb()` before file write (`src/config/io.ts:1392-1411`)
+- [ ] Refactor `src/config/config.ts` — mtime-based cache invalidation still present; not yet removed
+- [ ] Remove local-only env vars from code: `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR` (note: `LLAMACLAW_STATE_DIR` is intentionally kept for WhatsApp Volume path in Phase 1)
 
 ### Phase 2 — Session Storage (P0)
 

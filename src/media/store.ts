@@ -3,14 +3,21 @@ import { createWriteStream } from "node:fs";
 import fs from "node:fs/promises";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
+import os from "node:os";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
+import { isDbAvailable } from "../infra/db.js";
 import { SafeOpenError, readLocalFileSafely } from "../infra/fs-safe.js";
 import { resolvePinnedHostname } from "../infra/net/ssrf.js";
 import { resolveConfigDir } from "../utils.js";
 import { detectMime, extensionForMime } from "./mime.js";
 
-const resolveMediaDir = () => path.join(resolveConfigDir(), "media");
+// In Railway mode, write media to /tmp/llamaclaw-media/ (ephemeral — fine for 2-min TTL).
+// In local mode, write to the configured state dir.
+const resolveMediaDir = () =>
+  isDbAvailable()
+    ? path.join(os.tmpdir(), "llamaclaw-media")
+    : path.join(resolveConfigDir(), "media");
 export const MEDIA_MAX_BYTES = 5 * 1024 * 1024; // 5MB default
 const MAX_BYTES = MEDIA_MAX_BYTES;
 const DEFAULT_TTL_MS = 2 * 60 * 1000; // 2 minutes
@@ -84,7 +91,12 @@ export function getMediaDir() {
 
 export async function ensureMediaDir() {
   const mediaDir = resolveMediaDir();
-  await fs.mkdir(mediaDir, { recursive: true, mode: 0o700 });
+  // In Railway mode (containerized), skip the restrictive 0o700 mode.
+  if (isDbAvailable()) {
+    await fs.mkdir(mediaDir, { recursive: true });
+  } else {
+    await fs.mkdir(mediaDir, { recursive: true, mode: 0o700 });
+  }
   return mediaDir;
 }
 

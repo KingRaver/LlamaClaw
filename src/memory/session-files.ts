@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { resolveSessionTranscriptsDirForAgent } from "../config/sessions/paths.js";
+import { isDbAvailable, query } from "../infra/db.js";
 import { redactSensitiveText } from "../logging/redact.js";
 import { createSubsystemLogger } from "../logging/subsystem.js";
 import { hashText } from "./internal.js";
@@ -19,6 +20,21 @@ export type SessionFileEntry = {
 };
 
 export async function listSessionFilesForAgent(agentId: string): Promise<string[]> {
+  // In Railway mode, session transcripts live in the messages DB table.
+  // Return the distinct session IDs encoded as synthetic "db:<sessionId>" paths
+  // so callers can still iterate over sessions for memory indexing.
+  if (isDbAvailable()) {
+    try {
+      const result = await query<{ session_id: string }>(
+        "SELECT DISTINCT session_id FROM messages WHERE store_path LIKE $1 ORDER BY session_id",
+        [`%/agents/${agentId}/%`],
+      );
+      return result.rows.map((row) => `db:${row.session_id}`);
+    } catch {
+      return [];
+    }
+  }
+
   const dir = resolveSessionTranscriptsDirForAgent(agentId);
   try {
     const entries = await fs.readdir(dir, { withFileTypes: true });
