@@ -1,30 +1,30 @@
-export type LlmRole = 'system' | 'user' | 'assistant'
+export type LlmRole = "system" | "user" | "assistant";
 
 export interface LlmMessage {
-  role: LlmRole
-  content: string
+  role: LlmRole;
+  content: string;
 }
 
 export interface LlmGenerateOptions {
-  temperature?: number
-  top_p?: number
-  num_ctx?: number
-  num_predict?: number
+  temperature?: number;
+  top_p?: number;
+  num_ctx?: number;
+  num_predict?: number;
 }
 
 export interface LlmRequest {
-  model: string
-  messages: LlmMessage[]
-  stream?: boolean
-  options?: LlmGenerateOptions
+  model: string;
+  messages: LlmMessage[];
+  stream?: boolean;
+  options?: LlmGenerateOptions;
 }
 
 export interface LlmResponse {
-  text: string
-  model: string
-  raw?: unknown
+  text: string;
+  model: string;
+  raw?: unknown;
 }
 
 export interface LlmProvider {
-  generate(request: LlmRequest): Promise<LlmResponse>
+  generate(request: LlmRequest): Promise<LlmResponse>;
 }

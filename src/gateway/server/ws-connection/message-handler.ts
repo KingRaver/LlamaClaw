@@ -33,6 +33,10 @@ import {
   mintCanvasCapabilityToken,
 } from "../../canvas-capability.js";
 import {
+  resolveControlUiAllowedOrigins,
+  resolveControlUiHostHeaderOriginFallback,
+} from "../../control-ui-origin-settings.js";
+import {
   buildDeviceAuthPayload,
   buildDeviceAuthPayloadV3,
   normalizeDeviceMetadataForAuth,
@@ -45,10 +49,6 @@ import {
 } from "../../net.js";
 import { resolveNodeCommandAllowlist } from "../../node-command-policy.js";
 import { checkBrowserOrigin } from "../../origin-check.js";
-import {
-  resolveControlUiAllowedOrigins,
-  resolveControlUiHostHeaderOriginFallback,
-} from "../../control-ui-origin-settings.js";
 import { GATEWAY_CLIENT_IDS, GATEWAY_CLIENT_MODES } from "../../protocol/client-info.js";
 import {
   ConnectErrorDetailCodes,

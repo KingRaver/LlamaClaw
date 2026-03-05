@@ -11,8 +11,8 @@ title: "Installer Internals"
 
 LlamaClaw ships three installer scripts, served from `openclaw.ai`.
 
-| Script                             | Platform             | What it does                                                                                 |
-| ---------------------------------- | -------------------- | -------------------------------------------------------------------------------------------- |
+| Script                             | Platform             | What it does                                                                                  |
+| ---------------------------------- | -------------------- | --------------------------------------------------------------------------------------------- |
 | [`install.sh`](#installsh)         | macOS / Linux / WSL  | Installs Node if needed, installs LlamaClaw via npm (default) or git, and can run onboarding. |
 | [`install-cli.sh`](#install-clish) | macOS / Linux / WSL  | Installs Node + LlamaClaw into a local prefix (`~/.openclaw`). No root required.              |
 | [`install.ps1`](#installps1)       | Windows (PowerShell) | Installs Node if needed, installs LlamaClaw via npm (default) or git, and can run onboarding. |
@@ -126,21 +126,21 @@ The script exits with code `2` for invalid method selection or invalid `--instal
 <AccordionGroup>
   <Accordion title="Flags reference">
 
-| Flag                            | Description                                                |
-| ------------------------------- | ---------------------------------------------------------- |
-| `--install-method npm\|git`     | Choose install method (default: `npm`). Alias: `--method`  |
-| `--npm`                         | Shortcut for npm method                                    |
-| `--git`                         | Shortcut for git method. Alias: `--github`                 |
-| `--version <version\|dist-tag>` | npm version or dist-tag (default: `latest`)                |
-| `--beta`                        | Use beta dist-tag if available, else fallback to `latest`  |
+| Flag                            | Description                                                 |
+| ------------------------------- | ----------------------------------------------------------- |
+| `--install-method npm\|git`     | Choose install method (default: `npm`). Alias: `--method`   |
+| `--npm`                         | Shortcut for npm method                                     |
+| `--git`                         | Shortcut for git method. Alias: `--github`                  |
+| `--version <version\|dist-tag>` | npm version or dist-tag (default: `latest`)                 |
+| `--beta`                        | Use beta dist-tag if available, else fallback to `latest`   |
 | `--git-dir <path>`              | Checkout directory (default: `~/llamaclaw`). Alias: `--dir` |
-| `--no-git-update`               | Skip `git pull` for existing checkout                      |
-| `--no-prompt`                   | Disable prompts                                            |
-| `--no-onboard`                  | Skip onboarding                                            |
-| `--onboard`                     | Enable onboarding                                          |
-| `--dry-run`                     | Print actions without applying changes                     |
-| `--verbose`                     | Enable debug output (`set -x`, npm notice-level logs)      |
-| `--help`                        | Show usage (`-h`)                                          |
+| `--no-git-update`               | Skip `git pull` for existing checkout                       |
+| `--no-prompt`                   | Disable prompts                                             |
+| `--no-onboard`                  | Skip onboarding                                             |
+| `--onboard`                     | Enable onboarding                                           |
+| `--dry-run`                     | Print actions without applying changes                      |
+| `--verbose`                     | Enable debug output (`set -x`, npm notice-level logs)       |
+| `--help`                        | Show usage (`-h`)                                           |
 
   </Accordion>
 
@@ -216,10 +216,10 @@ Designed for environments where you want everything under a local prefix (defaul
 | Flag                   | Description                                                                     |
 | ---------------------- | ------------------------------------------------------------------------------- |
 | `--prefix <path>`      | Install prefix (default: `~/.openclaw`)                                         |
-| `--version <ver>`      | LlamaClaw version or dist-tag (default: `latest`)                                |
+| `--version <ver>`      | LlamaClaw version or dist-tag (default: `latest`)                               |
 | `--node-version <ver>` | Node version (default: `22.22.0`)                                               |
 | `--json`               | Emit NDJSON events                                                              |
-| `--onboard`            | Run `llamaclaw onboard` after install                                            |
+| `--onboard`            | Run `llamaclaw onboard` after install                                           |
 | `--no-onboard`         | Skip onboarding (default)                                                       |
 | `--set-npm-prefix`     | On Linux, force npm prefix to `~/.npm-global` if current prefix is not writable |
 | `--help`               | Show usage (`-h`)                                                               |
@@ -231,7 +231,7 @@ Designed for environments where you want everything under a local prefix (defaul
 | Variable                                    | Description                                                                       |
 | ------------------------------------------- | --------------------------------------------------------------------------------- |
 | `OPENCLAW_PREFIX=<path>`                    | Install prefix                                                                    |
-| `OPENCLAW_VERSION=<ver>`                    | LlamaClaw version or dist-tag                                                      |
+| `OPENCLAW_VERSION=<ver>`                    | LlamaClaw version or dist-tag                                                     |
 | `OPENCLAW_NODE_VERSION=<ver>`               | Node version                                                                      |
 | `OPENCLAW_NO_ONBOARD=1`                     | Skip onboarding                                                                   |
 | `OPENCLAW_NPM_LOGLEVEL=error\|warn\|notice` | npm log level                                                                     |
@@ -299,14 +299,14 @@ Designed for environments where you want everything under a local prefix (defaul
 <AccordionGroup>
   <Accordion title="Flags reference">
 
-| Flag                      | Description                                            |
-| ------------------------- | ------------------------------------------------------ |
-| `-InstallMethod npm\|git` | Install method (default: `npm`)                        |
-| `-Tag <tag>`              | npm dist-tag (default: `latest`)                       |
+| Flag                      | Description                                             |
+| ------------------------- | ------------------------------------------------------- |
+| `-InstallMethod npm\|git` | Install method (default: `npm`)                         |
+| `-Tag <tag>`              | npm dist-tag (default: `latest`)                        |
 | `-GitDir <path>`          | Checkout directory (default: `%USERPROFILE%\llamaclaw`) |
-| `-NoOnboard`              | Skip onboarding                                        |
-| `-NoGitUpdate`            | Skip `git pull`                                        |
-| `-DryRun`                 | Print actions only                                     |
+| `-NoOnboard`              | Skip onboarding                                         |
+| `-NoGitUpdate`            | Skip `git pull`                                         |
+| `-DryRun`                 | Print actions only                                      |
 
   </Accordion>
 
