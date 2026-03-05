@@ -10,7 +10,7 @@ It describes:
 - The **invariants** NoDramaLlama should keep stable
 - The **updates/changes requested** for production reliability and easier operations
 
-Date: 2026-03-04
+Date: 2026-03-05 (last verified)
 
 ---
 
@@ -20,7 +20,9 @@ Date: 2026-03-04
 
 - LlamaClaw backend service calls NoDramaLlama over Railway internal networking.
 - Current internal base URL:
-  - `http://nodramallama-runtime:11434`
+  - `http://nodramallama.railway.internal:8080` (active + reachable)
+  - `http://nodramallama:8080` (also reachable)
+  - `http://nodramallama-runtime:11434` currently does not resolve from `LlamaClaw`
 - Frontend/browser does not call NoDramaLlama directly.
 
 ### API style
@@ -91,18 +93,28 @@ This is currently handled on the LlamaClaw side via explicit model entries and i
 1. Add a documented compatibility path for secure model-catalog discovery in internal networks.
    - This is only needed if we want zero-config discovery in LlamaClaw without explicit model lists.
 
+### Verification status (2026-03-05)
+
+- [x] P0.1 `/readyz` exists and returns `200` (`ready`) on active internal route.
+- [ ] P0.1 model-aware readiness semantics fully verified under model-missing conditions.
+- [ ] P0.2 explicit overload/backpressure behavior (`429` + `Retry-After`) verified.
+- [ ] P0.3 warmup/pull logging behavior verified from runtime logs.
+- [ ] P1.1 key rotation window (`INTERNAL_LLM_KEY_ACTIVE` + `INTERNAL_LLM_KEY_NEXT`) verified.
+- [ ] P1.2 observability hooks for latency/5xx/restarts verified.
+- [ ] P2 compatibility path for secure catalog discovery documented + verified.
+
 ---
 
 ## 5) Validation Checklist for Coordinated Deploys
 
 After each NoDramaLlama update, we will validate:
 
-- [ ] `GET /healthz` returns `200`
-- [ ] `GET /api/tags` with bearer auth returns `200`
-- [ ] `POST /api/chat` with primary model succeeds
-- [ ] Invalid key returns `401`
-- [ ] Streaming response arrives incrementally (not fully buffered)
-- [ ] Fallback model can be called successfully when primary is unavailable
+- [x] `GET /healthz` returns `200`
+- [x] `GET /api/tags` with bearer auth returns `200`
+- [x] `POST /api/chat` with primary model succeeds
+- [x] Invalid key returns `401`
+- [x] Streaming response arrives incrementally (not fully buffered)
+- [x] Fallback model can be called successfully when primary is unavailable
 
 ---
 
@@ -111,7 +123,7 @@ After each NoDramaLlama update, we will validate:
 Health:
 
 ```bash
-curl -fsS http://nodramallama-runtime:11434/healthz
+curl -fsS http://nodramallama.railway.internal:8080/healthz
 ```
 
 Tags (auth):
@@ -119,7 +131,7 @@ Tags (auth):
 ```bash
 curl -fsS \
   -H "Authorization: Bearer ${INTERNAL_LLM_KEY}" \
-  http://nodramallama-runtime:11434/api/tags
+  http://nodramallama.railway.internal:8080/api/tags
 ```
 
 Chat:
@@ -135,7 +147,7 @@ curl -fsS \
       {"role": "user", "content": "Reply with exactly: ok"}
     ]
   }' \
-  http://nodramallama-runtime:11434/api/chat
+  http://nodramallama.railway.internal:8080/api/chat
 ```
 
 ---
@@ -152,7 +164,7 @@ This keeps integration outages avoidable and short.
 
 ---
 
-## 8) Railway Verification Findings (2026-03-04)
+## 8) Railway Verification Findings (2026-03-05)
 
 These findings are from live backend-to-backend probes run over Railway internal networking (from `LlamaClaw` service to `NoDramaLlama` service).
 
@@ -166,16 +178,29 @@ These findings are from live backend-to-backend probes run over Railway internal
 
 - `GET /api/tags` with bearer key: `200`
 - `POST /api/chat` with bearer key: `200` (response included assistant content)
-- `GET /api/tags` with wrong key: `200` (expected `401`)
-- `POST /api/chat` with wrong key: `200` (expected `401`)
+- `GET /api/tags` with wrong key: `401`
+- `POST /api/chat` with wrong key: `401`
+- `GET /api/tags` with missing key: `401`
+- `POST /api/chat` with missing key: `401`
+- `POST /api/generate` with wrong key: `401`
+- `POST /api/generate` with missing key: `401`
+- `POST /api/embeddings` with wrong key: `401`
+- `POST /api/embeddings` with missing key: `401`
+- `GET /readyz`: `200` (`ready`)
+- Streaming probe (`POST /api/chat`, `stream=true`, `num_predict=2`): first chunk arrived before completion (`time_starttransfer=222.620995s`, `time_total=293.057274s`)
+- Primary-missing probe (`model=missing-primary-model:1`): `404`
+- Fallback probe (`model=llama3.1:8b-instruct-q4_K_M`): `200`
 
 ### Interpretation
 
 - Service-to-service connectivity is working.
-- Auth enforcement is currently not active on the internal route being used by LlamaClaw.
+- Auth enforcement is active on the internal route used by LlamaClaw (`401` for missing/invalid keys).
+- Readiness endpoint `/readyz` is available and healthy on the active route.
+- Streaming is incrementally delivered on the active route (not fully buffered end-only response in the verified probe).
 
-### Required follow-up
+### Required follow-up (remaining)
 
-1. Enforce key validation on the active internal ingress route for NoDramaLlama.
-2. Return `401` for missing/invalid keys on protected endpoints (`/api/tags`, `/api/chat`, `/api/generate`, `/api/embeddings`).
-3. Re-run the four probes above after the auth gate fix and capture updated statuses in this document.
+1. Verify model-aware behavior for `/readyz` when required models are intentionally unavailable.
+2. Validate/document deterministic overload behavior (`429`, `Retry-After`) under synthetic concurrency stress.
+3. Validate/document warmup/pull lifecycle log markers and shared observability hooks.
+4. Confirm whether dual-key rotation (`INTERNAL_LLM_KEY_ACTIVE` + `INTERNAL_LLM_KEY_NEXT`) is implemented for production rotations.
