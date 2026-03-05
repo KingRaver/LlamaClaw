@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { DisconnectReason } from "@whiskeysockets/baileys";
+import qrcode from "qrcode";
 import { isDbAvailable, query } from "../../infra/db.js";
 import { createWaSocket, WA_WEB_AUTH_DIR } from "../../web/session.js";
 
@@ -104,7 +105,10 @@ async function handleConnect(res: ServerResponse): Promise<void> {
     try {
       const sock = await createWaSocket(false, false, {
         onQr: (qr) => {
-          broadcastSseEvent("qr", JSON.stringify({ qr }));
+          // Convert raw QR string to PNG data URL so the UI can render <img src>
+          void qrcode.toDataURL(qr).then((dataUrl) => {
+            broadcastSseEvent("qr", dataUrl);
+          });
         },
       });
 
@@ -122,7 +126,10 @@ async function handleConnect(res: ServerResponse): Promise<void> {
             ?.statusCode;
           if (status === DisconnectReason.loggedOut) {
             await markChannelDisconnected();
-            broadcastSseEvent("error", JSON.stringify({ reason: "logged_out" }));
+            broadcastSseEvent(
+              "error",
+              JSON.stringify({ error: "WhatsApp logged out. Re-scan QR to reconnect." }),
+            );
             activeQrSession = null;
           }
         }
@@ -137,7 +144,7 @@ async function handleConnect(res: ServerResponse): Promise<void> {
         sock.end(undefined);
       }
     } catch (err) {
-      broadcastSseEvent("error", JSON.stringify({ reason: String(err) }));
+      broadcastSseEvent("error", JSON.stringify({ error: String(err) }));
       activeQrSession = null;
     }
   })();
