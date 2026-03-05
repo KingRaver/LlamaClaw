@@ -26,17 +26,6 @@ import { renderTelegramCard } from "./channels.telegram.ts";
 import type { ChannelKey, ChannelsChannelData, ChannelsProps } from "./channels.types.ts";
 import { renderWhatsAppCard } from "./channels.whatsapp.ts";
 
-const DEFAULT_SETUP_CHANNEL_ORDER: ChannelKey[] = [
-  "telegram",
-  "whatsapp",
-  "discord",
-  "irc",
-  "googlechat",
-  "slack",
-  "signal",
-  "imessage",
-];
-
 export function renderChannels(props: ChannelsProps) {
   const channels = props.snapshot?.channels as Record<string, unknown> | null;
   const whatsapp = (channels?.whatsapp ?? undefined) as WhatsAppStatus | undefined;
@@ -47,7 +36,6 @@ export function renderChannels(props: ChannelsProps) {
   const signal = (channels?.signal ?? null) as SignalStatus | null;
   const imessage = (channels?.imessage ?? null) as IMessageStatus | null;
   const nostr = (channels?.nostr ?? null) as NostrStatus | null;
-  const snapshotHasChannels = hasReportedChannels(props.snapshot);
   const channelOrder = resolveChannelOrder(props.snapshot);
   const orderedChannels = channelOrder
     .map((key, index) => ({
@@ -61,72 +49,16 @@ export function renderChannels(props: ChannelsProps) {
       }
       return a.order - b.order;
     });
-  const showConfigUnavailable = !props.configSchemaLoading && !props.configSchema;
+  const showConfigUnavailable =
+    Boolean(props.snapshot) && !props.configSchemaLoading && !props.configSchema;
   const hasChannels = orderedChannels.length > 0;
-  const showFallbackCatalogInfo = Boolean(props.snapshot) && !snapshotHasChannels && hasChannels;
-  const showNoSnapshot = !props.snapshot && !props.loading && !props.lastError && props.connected;
 
   return html`
-    <section class="card" style="margin-bottom: 12px;">
-      <div class="row" style="justify-content: space-between; align-items: center;">
-        <div>
-          <div class="card-title">Channels</div>
-          <div class="card-sub">Refresh snapshot data from the gateway.</div>
-        </div>
-        <div class="row">
-          <button
-            class="btn"
-            ?disabled=${props.loading || !props.connected}
-            @click=${() => props.onRefresh(false)}
-          >
-            ${props.loading ? "Refreshing..." : "Refresh"}
-          </button>
-          <button
-            class="btn"
-            ?disabled=${props.loading || !props.connected}
-            @click=${() => props.onRefresh(true)}
-            title="Run live channel probes"
-          >
-            Refresh + Probe
-          </button>
-        </div>
-      </div>
-      ${
-        !props.connected
-          ? html`
-              <div class="callout danger" style="margin-top: 12px">
-                Not connected to gateway. Verify gateway URL and auth token.
-              </div>
-            `
-          : nothing
-      }
-      ${
-        showNoSnapshot
-          ? html`
-              <div class="callout info" style="margin-top: 12px">
-                No channels snapshot yet. Use Refresh to load channels from the gateway.
-              </div>
-            `
-          : nothing
-      }
-    </section>
-
-      ${
-        showConfigUnavailable
-          ? html`
-              <div class="callout danger" style="margin-bottom: 12px">
-                Channel config editing is unavailable for this gateway connection.
-                <br />This usually means your current gateway token lacks
-                <span class="mono">operator.admin</span> scope, which is required for channel configuration.
-              </div>
-            `
-          : nothing
-      }
     ${
-      showFallbackCatalogInfo
+      showConfigUnavailable
         ? html`
             <div class="callout info" style="margin-bottom: 12px">
-              Gateway reported no loaded channel plugins yet. Showing built-in channel setup forms.
+              Channel config editing is unavailable for this gateway connection.
             </div>
           `
         : nothing
@@ -158,7 +90,6 @@ export function renderChannels(props: ChannelsProps) {
             `
           : nothing
     }
-
     <section class="card" style="margin-top: 18px;">
       <div class="row" style="justify-content: space-between;">
         <div>
@@ -182,9 +113,6 @@ ${props.snapshot ? JSON.stringify(props.snapshot, null, 2) : "No snapshot yet."}
 }
 
 function resolveChannelOrder(snapshot: ChannelsStatusSnapshot | null): ChannelKey[] {
-  if (!snapshot) {
-    return [];
-  }
   if (snapshot?.channelMeta?.length) {
     return snapshot.channelMeta.map((entry) => entry.id);
   }
@@ -195,22 +123,7 @@ function resolveChannelOrder(snapshot: ChannelsStatusSnapshot | null): ChannelKe
   if (channelMap && typeof channelMap === "object") {
     return Object.keys(channelMap);
   }
-  // Keep setup available even when gateway has not loaded channel plugins yet.
-  return [...DEFAULT_SETUP_CHANNEL_ORDER];
-}
-
-function hasReportedChannels(snapshot: ChannelsStatusSnapshot | null): boolean {
-  if (!snapshot) {
-    return false;
-  }
-  if (snapshot.channelMeta?.length || snapshot.channelOrder?.length) {
-    return true;
-  }
-  const channelMap = snapshot.channels;
-  if (!channelMap || typeof channelMap !== "object") {
-    return false;
-  }
-  return Object.keys(channelMap).length > 0;
+  return [];
 }
 
 function renderChannel(key: ChannelKey, props: ChannelsProps, data: ChannelsChannelData) {
