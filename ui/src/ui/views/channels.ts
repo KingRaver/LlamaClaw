@@ -42,6 +42,7 @@ export function renderChannels(props: ChannelsProps) {
       key,
       enabled: channelEnabled(key, props),
       order: index,
+      isActive: Boolean(channels?.[key]),
     }))
     .toSorted((a, b) => {
       if (a.enabled !== b.enabled) {
@@ -68,17 +69,22 @@ export function renderChannels(props: ChannelsProps) {
         ? html`
           <section class="grid grid-cols-2">
             ${orderedChannels.map((channel) =>
-              renderChannel(channel.key, props, {
-                whatsapp,
-                telegram,
-                discord,
-                googlechat,
-                slack,
-                signal,
-                imessage,
-                nostr,
-                channelAccounts: props.snapshot?.channelAccounts ?? null,
-              }),
+              renderChannel(
+                channel.key,
+                props,
+                {
+                  whatsapp,
+                  telegram,
+                  discord,
+                  googlechat,
+                  slack,
+                  signal,
+                  imessage,
+                  nostr,
+                  channelAccounts: props.snapshot?.channelAccounts ?? null,
+                },
+                channel.isActive,
+              ),
             )}
           </section>
         `
@@ -126,7 +132,16 @@ function resolveChannelOrder(snapshot: ChannelsStatusSnapshot | null): ChannelKe
   return [];
 }
 
-function renderChannel(key: ChannelKey, props: ChannelsProps, data: ChannelsChannelData) {
+function renderChannel(
+  key: ChannelKey,
+  props: ChannelsProps,
+  data: ChannelsChannelData,
+  isActive: boolean,
+) {
+  if (!isActive) {
+    return renderGenericChannelCard(key, props, data.channelAccounts ?? {});
+  }
+
   const accountCountLabel = renderChannelAccountCount(key, data.channelAccounts);
   switch (key) {
     case "whatsapp":

@@ -1,4 +1,7 @@
-import { buildChannelUiCatalog } from "../../channels/plugins/catalog.js";
+import {
+  buildChannelUiCatalog,
+  listChannelPluginCatalogEntries,
+} from "../../channels/plugins/catalog.js";
 import { resolveChannelDefaultAccountId } from "../../channels/plugins/helpers.js";
 import {
   type ChannelId,
@@ -85,6 +88,17 @@ export const channelsHandlers: GatewayRequestHandlers = {
     const cfg = loadConfig();
     const runtime = context.getRuntimeSnapshot();
     const plugins = listChannelPlugins();
+    const activePluginIds = new Set(plugins.map((plugin) => plugin.id));
+    const catalogEntries = listChannelPluginCatalogEntries();
+    const pluginCatalog = [
+      ...plugins.map((plugin) => ({ id: plugin.id, meta: plugin.meta })),
+      ...catalogEntries
+        .filter((entry) => !activePluginIds.has(entry.id))
+        .map((entry) => ({
+          id: entry.id,
+          meta: entry.meta,
+        })),
+    ];
     const pluginMap = new Map<ChannelId, ChannelPlugin>(
       plugins.map((plugin) => [plugin.id, plugin]),
     );
@@ -193,7 +207,7 @@ export const channelsHandlers: GatewayRequestHandlers = {
       return { accounts, defaultAccountId, defaultAccount, resolvedAccounts };
     };
 
-    const uiCatalog = buildChannelUiCatalog(plugins);
+    const uiCatalog = buildChannelUiCatalog(pluginCatalog);
     const payload: Record<string, unknown> = {
       ts: Date.now(),
       channelOrder: uiCatalog.order,
