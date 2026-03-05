@@ -9,6 +9,10 @@ import {
   type ResolvedGatewayAuth,
   resolveGatewayAuth,
 } from "./auth.js";
+import {
+  resolveControlUiAllowedOrigins,
+  resolveControlUiHostHeaderOriginFallback,
+} from "./control-ui-origin-settings.js";
 import { normalizeControlUiBasePath } from "./control-ui-shared.js";
 import { resolveHooksConfig } from "./hooks.js";
 import {
@@ -17,10 +21,6 @@ import {
   isValidIPv4,
   resolveGatewayBindHost,
 } from "./net.js";
-import {
-  resolveControlUiAllowedOrigins,
-  resolveControlUiHostHeaderOriginFallback,
-} from "./control-ui-origin-settings.js";
 import { mergeGatewayTailscaleConfig } from "./startup-auth.js";
 
 export type GatewayRuntimeConfig = {

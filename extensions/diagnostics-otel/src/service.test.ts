@@ -99,7 +99,8 @@ vi.mock("@opentelemetry/semantic-conventions", () => ({
 }));
 
 vi.mock("llamaclaw/plugin-sdk", async () => {
-  const actual = await vi.importActual<typeof import("llamaclaw/plugin-sdk")>("llamaclaw/plugin-sdk");
+  const actual =
+    await vi.importActual<typeof import("llamaclaw/plugin-sdk")>("llamaclaw/plugin-sdk");
   return {
     ...actual,
     registerLogTransport: registerLogTransportMock,

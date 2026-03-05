@@ -85,7 +85,8 @@ describe("config plugin validation", () => {
     if (envSnapshot.LLAMACLAW_PLUGIN_MANIFEST_CACHE_MS === undefined) {
       delete process.env.LLAMACLAW_PLUGIN_MANIFEST_CACHE_MS;
     } else {
-      process.env.LLAMACLAW_PLUGIN_MANIFEST_CACHE_MS = envSnapshot.LLAMACLAW_PLUGIN_MANIFEST_CACHE_MS;
+      process.env.LLAMACLAW_PLUGIN_MANIFEST_CACHE_MS =
+        envSnapshot.LLAMACLAW_PLUGIN_MANIFEST_CACHE_MS;
     }
   });
 

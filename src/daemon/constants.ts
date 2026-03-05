@@ -87,7 +87,8 @@ export function resolveGatewayServiceDescription(params: {
     params.description ??
     formatGatewayServiceDescription({
       profile: params.env.LLAMACLAW_PROFILE,
-      version: params.environment?.LLAMACLAW_SERVICE_VERSION ?? params.env.LLAMACLAW_SERVICE_VERSION,
+      version:
+        params.environment?.LLAMACLAW_SERVICE_VERSION ?? params.env.LLAMACLAW_SERVICE_VERSION,
     })
   );
 }

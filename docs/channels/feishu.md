@@ -428,8 +428,8 @@ llamaclaw pairing list feishu
 
 ## Gateway management commands
 
-| Command                    | Description                   |
-| -------------------------- | ----------------------------- |
+| Command                     | Description                   |
+| --------------------------- | ----------------------------- |
 | `llamaclaw gateway status`  | Show gateway status           |
 | `llamaclaw gateway install` | Install/start gateway service |
 | `llamaclaw gateway stop`    | Stop gateway service          |
