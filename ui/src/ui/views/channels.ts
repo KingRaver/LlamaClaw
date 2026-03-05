@@ -61,8 +61,7 @@ export function renderChannels(props: ChannelsProps) {
       }
       return a.order - b.order;
     });
-  const showConfigUnavailable =
-    Boolean(props.snapshot) && !props.configSchemaLoading && !props.configSchema;
+  const showConfigUnavailable = !props.configSchemaLoading && !props.configSchema;
   const hasChannels = orderedChannels.length > 0;
   const showFallbackCatalogInfo = Boolean(props.snapshot) && !snapshotHasChannels && hasChannels;
   const showNoSnapshot = !props.snapshot && !props.loading && !props.lastError && props.connected;
@@ -112,15 +111,17 @@ export function renderChannels(props: ChannelsProps) {
       }
     </section>
 
-    ${
-      showConfigUnavailable
-        ? html`
-            <div class="callout info" style="margin-bottom: 12px">
-              Channel config editing is unavailable for this gateway connection.
-            </div>
-          `
-        : nothing
-    }
+      ${
+        showConfigUnavailable
+          ? html`
+              <div class="callout danger" style="margin-bottom: 12px">
+                Channel config editing is unavailable for this gateway connection.
+                <br />This usually means your current gateway token lacks
+                <span class="mono">operator.admin</span> scope, which is required for channel configuration.
+              </div>
+            `
+          : nothing
+      }
     ${
       showFallbackCatalogInfo
         ? html`

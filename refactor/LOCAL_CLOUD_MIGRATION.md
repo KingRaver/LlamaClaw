@@ -109,10 +109,87 @@ Do **not** rely on insecure or bypass flags in normal operation:
 
 ### E) Secondary Railway LLM Service (2-model setup)
 
-- [ ] Register the secondary service as a custom model provider (`models.providers.<id>`)
+- [ ] Register the secondary service as an Ollama-native provider (`models.providers.ollama` recommended)
 - [ ] Add both models in provider config
 - [ ] Set agent default model primary + fallback list
 - [ ] Validate runtime failover path between model A and model B
+
+### E.1) NoDramaLlama (Ollama-native) Mapping
+
+Use this when the secondary Railway service is the internal Ollama runtime at:
+
+- `http://nodramallama-runtime:11434`
+
+Important implementation facts in current LlamaClaw:
+
+- Native Ollama requests use `POST /api/chat` (not OpenAI `/v1/chat/completions`).
+- For Ollama runtime calls, LlamaClaw sends bearer auth when an API key is configured:
+  - `Authorization: Bearer <apiKey>`
+- Ollama base URLs are normalized to native root; `/v1` is stripped if present.
+
+Critical caveat for this integration:
+
+- LlamaClaw Ollama auto-discovery probes `/api/tags` and `/api/show` without auth headers.
+- If your runtime protects `/api/tags` with key auth (as NoDramaLlama does), implicit auto-discovery will fail.
+- For this deployment, use **explicit** `models.providers.ollama.models` entries (do not rely on implicit discovery).
+
+Recommended LlamaClaw config shape for this deployment:
+
+```json5
+{
+  models: {
+    providers: {
+      ollama: {
+        baseUrl: "http://nodramallama-runtime:11434",
+        api: "ollama",
+        apiKey: "OLLAMA_API_KEY",
+        models: [
+          {
+            id: "qwen2.5-coder:14b-instruct-q4_K_M",
+            name: "Qwen 2.5 Coder 14B",
+            reasoning: false,
+            input: ["text"],
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+            contextWindow: 128000,
+            maxTokens: 8192,
+          },
+          {
+            id: "llama3.1:8b-instruct-q4_K_M",
+            name: "Llama 3.1 8B",
+            reasoning: false,
+            input: ["text"],
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+            contextWindow: 128000,
+            maxTokens: 8192,
+          },
+        ],
+      },
+    },
+  },
+  agents: {
+    defaults: {
+      model: {
+        primary: "ollama/qwen2.5-coder:14b-instruct-q4_K_M",
+        fallbacks: ["ollama/llama3.1:8b-instruct-q4_K_M"],
+      },
+    },
+  },
+}
+```
+
+Deployment secrets/env mapping:
+
+- Set `OLLAMA_API_KEY=<INTERNAL_LLM_KEY>` in Railway/Vercel managed env for LlamaClaw.
+- Keep `INTERNAL_LLM_KEY` on NoDramaLlama runtime set to the same value.
+- Do not expose this key in browser clients; backend-only usage.
+
+Validation checklist for this wiring:
+
+- [ ] `curl -H "Authorization: Bearer ${OLLAMA_API_KEY}" http://nodramallama-runtime:11434/api/tags` returns `200`
+- [ ] LlamaClaw primary model call succeeds through `ollama/qwen2.5-coder:14b-instruct-q4_K_M`
+- [ ] Fallback model executes when primary is forced unavailable
+- [ ] Wrong key returns `401` from NoDramaLlama
+- [ ] No browser-direct calls to `nodramallama-runtime`
 
 ### F) End-to-End Validation Sequence
 
