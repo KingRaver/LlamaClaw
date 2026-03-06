@@ -1,4 +1,5 @@
 import type { OpenClawConfig } from "../config/config.js";
+import { isDbAvailable } from "../infra/db.js";
 import { createSubsystemLogger } from "../logging/subsystem.js";
 import type { ResolvedQmdConfig } from "./backend-config.js";
 import { resolveMemoryBackendConfig } from "./backend-config.js";
@@ -46,10 +47,7 @@ export async function getMemorySearchManager(params: {
         const wrapper = new FallbackMemoryManager(
           {
             primary,
-            fallbackFactory: async () => {
-              const { MemoryIndexManager } = await import("./manager.js");
-              return await MemoryIndexManager.get(params);
-            },
+            fallbackFactory: async () => await loadBuiltinMemoryManager(params),
           },
           () => QMD_MANAGER_CACHE.delete(cacheKey),
         );
@@ -63,13 +61,25 @@ export async function getMemorySearchManager(params: {
   }
 
   try {
-    const { MemoryIndexManager } = await import("./manager.js");
-    const manager = await MemoryIndexManager.get(params);
+    const manager = await loadBuiltinMemoryManager(params);
     return { manager };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     return { manager: null, error: message };
   }
+}
+
+async function loadBuiltinMemoryManager(params: {
+  cfg: OpenClawConfig;
+  agentId: string;
+  purpose?: "default" | "status";
+}): Promise<MemorySearchManager | null> {
+  if (isDbAvailable()) {
+    const { MemoryPostgresIndexManager } = await import("./manager-postgres.js");
+    return await MemoryPostgresIndexManager.get(params);
+  }
+  const { MemoryIndexManager } = await import("./manager.js");
+  return await MemoryIndexManager.get(params);
 }
 
 class FallbackMemoryManager implements MemorySearchManager {
