@@ -4,11 +4,14 @@ import type { Command } from "commander";
 import type { GatewayAuthMode, GatewayTailscaleMode } from "../../config/config.js";
 import {
   CONFIG_PATH,
+  isRailwayMode,
   loadConfig,
   readConfigFileSnapshot,
   resolveStateDir,
   resolveGatewayPort,
+  setRuntimeConfigSnapshot,
 } from "../../config/config.js";
+import { buildRailwayConfig } from "../../config/db-config.js";
 import { resolveGatewayAuth } from "../../gateway/auth.js";
 import { startGatewayServer } from "../../gateway/server.js";
 import type { GatewayWsLogStyle } from "../../gateway/ws-logging.js";
@@ -173,6 +176,14 @@ async function runGatewayCommand(opts: GatewayRunOpts) {
 
   if (devMode) {
     await ensureDevGatewayConfig({ reset: Boolean(opts.reset) });
+  }
+
+  // In Railway mode, loadConfig() throws without a runtime snapshot. Bootstrap it here
+  // from env vars + DB so all subsequent config reads succeed. startGatewayServer() will
+  // re-run buildRailwayConfig() with the file-based snapshot as base and update it.
+  if (isRailwayMode()) {
+    const railwayConfig = await buildRailwayConfig();
+    setRuntimeConfigSnapshot(railwayConfig);
   }
 
   const cfg = loadConfig();
