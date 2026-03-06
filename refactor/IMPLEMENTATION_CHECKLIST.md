@@ -15,21 +15,21 @@ These items are verified against the actual source files — not just checked in
 
 ### A — Config & Path Resolution
 
-| #   | Item                                                                                                                                                                                  | File                                 | Status |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------ |
-| A1  | `pg` + `@types/pg` in dependencies                                                                                                                                                    | `package.json`                       | ✅     |
-| A2  | `src/infra/db.ts` — lazy Pool, `isDbAvailable()`, `query()`, `getClient()`, `closeDb()`                                                                                               | `src/infra/db.ts`                    | ✅     |
-| A3  | `src/infra/db-setup.ts` — `ensureDbSchema()` with `config_entries` + `channel_configs` tables                                                                                         | `src/infra/db-setup.ts`              | ✅     |
-| A3b | `ensureDbSchema()` wired into gateway startup                                                                                                                                         | `src/gateway/server.impl.ts:256`     | ✅     |
-| A4a | `loadConfigFromDb()` in `src/config/db-config.ts`                                                                                                                                     | `src/config/db-config.ts`            | ✅     |
-| A4b | `updateConfigInDb(patch)` in `src/config/db-config.ts`                                                                                                                                | `src/config/db-config.ts`            | ✅     |
-| A4c | `buildRailwayConfig()` wired at gateway startup via `setRuntimeConfigSnapshot()`; `loadConfig()` returns snapshot directly, skips file I/O (`src/config/io.ts:1358`)                  | `src/gateway/server.impl.ts:260-261` | ✅     |
-| A4d | `writeConfigFile()` checks `isRailwayMode()`, calls `updateConfigInDb()` + `setRuntimeConfigSnapshot()` before returning — no file write on Railway (`src/config/io.ts:1397-1401`)    | `src/config/io.ts`                   | ✅     |
-| A5a | `isRailwayMode()` export                                                                                                                                                              | `src/config/paths.ts:66`             | ✅     |
-| A5b | `resolveStateDir()` Railway mode returns Volume path, no home dir scan                                                                                                                | `src/config/paths.ts:89`             | ✅     |
-| A6  | `LLAMACLAW_STATE_DIR` kept for WhatsApp Volume path in Railway mode                                                                                                                   | `src/config/paths.ts:89`             | ✅     |
-| A6⚠ | `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR` are still read by `paths.ts` without Railway guards — no-ops only because Railway won't have them set, not by design | `src/config/paths.ts`                | 🔧     |
-| B5  | Default agent bindings for telegram/whatsapp/slack/discord injected when none exist                                                                                                   | `src/config/db-config.ts:70`         | ✅     |
+| #   | Item                                                                                                                                                                                                                           | File                                 | Status |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ | ------ |
+| A1  | `pg` + `@types/pg` in dependencies                                                                                                                                                                                             | `package.json`                       | ✅     |
+| A2  | `src/infra/db.ts` — lazy Pool, `isDbAvailable()`, `query()`, `getClient()`, `closeDb()`                                                                                                                                        | `src/infra/db.ts`                    | ✅     |
+| A3  | `src/infra/db-setup.ts` — `ensureDbSchema()` with `config_entries` + `channel_configs` tables                                                                                                                                  | `src/infra/db-setup.ts`              | ✅     |
+| A3b | `ensureDbSchema()` wired into gateway startup                                                                                                                                                                                  | `src/gateway/server.impl.ts:256`     | ✅     |
+| A4a | `loadConfigFromDb()` in `src/config/db-config.ts`                                                                                                                                                                              | `src/config/db-config.ts`            | ✅     |
+| A4b | `updateConfigInDb(patch)` in `src/config/db-config.ts`                                                                                                                                                                         | `src/config/db-config.ts`            | ✅     |
+| A4c | `buildRailwayConfig()` wired at gateway startup via `setRuntimeConfigSnapshot()`; `loadConfig()` returns snapshot directly, skips file I/O (`src/config/io.ts:1358`)                                                           | `src/gateway/server.impl.ts:260-261` | ✅     |
+| A4d | `writeConfigFile()` checks `isRailwayMode()`, calls `updateConfigInDb()` + `setRuntimeConfigSnapshot()` before returning — no file write on Railway (`src/config/io.ts:1397-1401`)                                             | `src/config/io.ts`                   | ✅     |
+| A5a | `isRailwayMode()` export                                                                                                                                                                                                       | `src/config/paths.ts:66`             | ✅     |
+| A5b | `resolveStateDir()` Railway mode returns Volume path, no home dir scan                                                                                                                                                         | `src/config/paths.ts:89`             | ✅     |
+| A6  | `LLAMACLAW_STATE_DIR` kept for WhatsApp Volume path in Railway mode                                                                                                                                                            | `src/config/paths.ts:89`             | ✅     |
+| A6⚠ | Railway guards now enforce cloud semantics: `resolveConfigPath()`/`resolveOAuthDir()` throw in Railway mode and path candidates ignore local-only overrides (`LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR`) | `src/config/paths.ts`                | ✅     |
+| B5  | Default agent bindings for telegram/whatsapp/slack/discord injected when none exist                                                                                                                                            | `src/config/db-config.ts:70`         | ✅     |
 
 ### B — Channel Integration
 
@@ -41,7 +41,7 @@ These items are verified against the actual source files — not just checked in
 | B3b | `channel.ts startAccount()` branches on `DATABASE_URL` for Railway webhook path                             | `extensions/telegram/src/channel.ts:489` | ✅     |
 | B4  | `src/gateway/api/channels.ts` — GET list, GET status, POST config, POST telegram/validate                   | `src/gateway/api/channels.ts`            | ✅     |
 | B4b | `channel-api` stage wired in gateway HTTP pipeline                                                          | `src/gateway/server-http.ts:468`         | ✅     |
-| B6  | WhatsApp `WA_WEB_AUTH_DIR` derives from `resolveOAuthDir()` → `resolveStateDir()` → Railway Volume          | `src/web/auth-store.ts:13-17`            | ✅     |
+| B6  | WhatsApp `WA_WEB_AUTH_DIR` derives from `resolveCredentialsDir()` → `resolveStateDir()` → Railway Volume    | `src/web/auth-store.ts`                  | ✅     |
 | B7  | `src/gateway/api/whatsapp.ts` — connect, qr-stream (SSE), disconnect, status                                | `src/gateway/api/whatsapp.ts`            | ✅     |
 | B7b | `whatsapp-api` stage wired in gateway HTTP pipeline                                                         | `src/gateway/server-http.ts:480`         | ✅     |
 
@@ -67,9 +67,9 @@ These items are verified against the actual source files — not just checked in
 
 ### 1.3 pnpm check (Lint + Format)
 
-- [x] `pnpm tsgo` — zero errors in our files (pre-existing `update-runner.test.ts` syntax error unrelated)
+- [x] `pnpm tsgo` — passes
 - [x] `pnpm exec oxlint` on all changed files — 0 warnings, 0 errors
-- [ ] `pnpm format:fix` blocked by pre-existing `update-runner.test.ts` syntax error; our files are formatted
+- [x] `pnpm check` — passes end-to-end (format, tsgo, lint, policy checks)
 
 ---
 
@@ -99,7 +99,7 @@ These items are verified against the actual source files — not just checked in
 
 ## Phase 1 — Smoke Tests (Required Before Done)
 
-- [ ] `pnpm check` passes with zero errors/warnings
+- [x] `pnpm check` passes with zero errors/warnings
 - [ ] `GET /api/channels` returns valid JSON on Railway deploy (curl or browser)
 - [ ] Telegram: send `/start` to bot → agent replies (end-to-end)
 - [ ] WhatsApp: complete QR scan from UI → send message → agent replies
@@ -108,31 +108,38 @@ These items are verified against the actual source files — not just checked in
 
 ---
 
-## Phase 2 — Session Storage (PostgreSQL) — DONE
+## Phase 3 — Session Store and Transcript PostgreSQL Migration — DONE
 
-> Reference: STORAGE.md §2, §13 Phase 2
+> Reference: SECOND_STAGE.md § Phase 3
 
-- [x] **Create `sessions` table** — `(store_path, session_key)` UNIQUE, JSONB entry — `src/infra/db-setup.ts`
-- [x] **Create `messages` table** — `session_id`, `store_path`, `role`, `content JSONB`, `raw TEXT`, `created_at TIMESTAMPTZ` — `src/infra/db-setup.ts`
-- [x] **Refactor `src/config/sessions/store.ts`** — Railway mode: `loadSessionStore` returns from cache; `initSessionStoreFromDb()` pre-populates at startup; `saveSessionStoreUnlocked` upserts to DB; `updateSessionStore` reads from DB inside lock
-- [x] **Refactor `src/config/sessions/session-file.ts`** — Railway mode: returns `db:<sessionId>` synthetic path, skips filesystem
-- [x] **Refactor `src/memory/session-files.ts`** — Railway mode: queries `messages` table for distinct session IDs
+- [x] Implement runtime `INSERT` path for transcript messages into `messages` table
+- [x] Implement runtime read path for transcript messages from `messages` table
+- [x] Refactor `src/config/sessions/transcript.ts` to use DB transcript storage in Railway mode
+- [x] Stop filesystem transcript writes in Railway mode
+- [x] Wire `initSessionStoreFromDb()` into gateway startup in `src/gateway/server.impl.ts`
+- [x] Replace synthetic `db:<sessionId>` assumptions with canonical `db:session:<sessionId>` transcript refs
+- [x] Refactor `src/gateway/session-utils.fs.ts` and related session/chat server methods for DB transcript reads in Railway mode
+- [x] Update session/chat tests for DB transcript lifecycle (append/read/compact/delete) in Railway mode
 
----
-
-## Phase 3 — Vector Memory (pgvector) — Partially Done
-
-> Reference: STORAGE.md §3, §13 Phase 3
-
-- [x] **Create pgvector tables** in `ensureDbSchema()`: `chunks_vec`, `embedding_cache` (guarded by `CREATE EXTENSION IF NOT EXISTS vector`)
-- [x] **`src/memory/manager-sync-ops.ts` — `ensureWatcher()`** — Railway mode: skip chokidar file watching
-- [ ] **Full SQLite → pgvector migration** — deferred as sequencing only; SQLite-on-volume is temporary and not the target end state
+Verification note: local runtime/integration gateway tests were intentionally not used per `refactor/NEVER_LOCAL.md`; runtime validation remains Phase 8 cloud checks.
 
 ---
 
-## Phase 4 — Credentials (PostgreSQL) — Partially Done
+## Phase 4 — Vector Memory (pgvector) — Done
 
-> Reference: STORAGE.md §4, §13 Phase 4
+> Reference: STORAGE.md §3, §13 Phase 4
+
+- [x] **Create PostgreSQL memory schema** in `ensureDbSchema()`: `chunks_vec`, `chunks_fts`, `memory_files`, `memory_meta`, `embedding_cache`
+- [x] **Route Railway memory backend to PostgreSQL manager** in `src/memory/search-manager.ts` (`MemoryPostgresIndexManager` in DB mode)
+- [x] **Implement Railway PostgreSQL indexing/search** in `src/memory/manager-postgres.ts` (pgvector `<=>` + FTS `tsquery` + DB embedding cache)
+- [x] **Keep Railway event-driven sync triggers** (session transcript events + explicit sync paths, no chokidar watcher dependency)
+- [x] **Add Railway PostgreSQL memory tests** in `src/memory/manager-postgres.test.ts`
+
+---
+
+## Phase 5 — Credentials (PostgreSQL) — Partially Done
+
+> Reference: STORAGE.md §4, §13 Phase 5
 
 - [x] **Create `oauth_tokens` table** in `ensureDbSchema()`
 - [x] **Create `auth_profiles` table** in `ensureDbSchema()`
@@ -142,27 +149,27 @@ These items are verified against the actual source files — not just checked in
 
 ---
 
-## Phase 5 — Media Cache (In-Memory) — Partially Done
+## Phase 6 — Media Cache (In-Memory) — Partially Done
 
-> Reference: STORAGE.md §6, §13 Phase 5
+> Reference: STORAGE.md §6, §13 Phase 6
 
 - [x] **`src/media/store.ts`** — Railway mode: `resolveMediaDir()` returns `/tmp/llamaclaw-media` (ephemeral, fits 2-min TTL); `ensureMediaDir()` skips restrictive `0o700` mode
 - [ ] Full in-memory `Map<key, Buffer>` with per-entry TTL — deferred as sequencing only; `/tmp` bridge remains temporary
 
 ---
 
-## Phase 6 — Logging (Stdout Only) — Partially Done
+## Phase 7 — Logging (Stdout Only) — Partially Done
 
-> Reference: STORAGE.md §5, §13 Phase 6
+> Reference: STORAGE.md §5, §13 Phase 7
 
 - [x] **`src/logging/logger.ts`** — Railway mode: `buildLogger()` attaches stdout JSON transport only; skips `fs.mkdirSync` + file append transport
 - [ ] Remove rolling file / pruning config — deferred as sequencing only; end state remains stdout-only logging
 
 ---
 
-## Phase 7 — Remove Local-Only Code — Partially Done
+## Phase 8 — Remove Local-Only Code — Partially Done
 
-> Reference: STORAGE.md §13 Phase 7
+> Reference: STORAGE.md §13 Phase 8
 
 - [x] **mDNS / Bonjour** — `isDisabledByEnv()` in `src/infra/bonjour.ts` returns true in Railway mode (`isDbAvailable()`)
 - [x] **Gateway lock** — `acquireGatewayLock()` returns null in Railway mode (Phase 1.1)
@@ -194,7 +201,7 @@ These items are verified against the actual source files — not just checked in
 | `src/infra/db.ts`                     | PostgreSQL pool                                    | 1 ✅  |
 | `src/infra/db-setup.ts`               | Schema migrations (add tables here for each phase) | 1 ✅  |
 | `src/config/db-config.ts`             | Config load/save from DB, Railway defaults         | 1 ✅  |
-| `src/config/paths.ts`                 | Path resolution — needs Railway guards             | 1 🔧  |
+| `src/config/paths.ts`                 | Path resolution — Railway guards + cloud semantics | 1 ✅  |
 | `src/gateway/server.impl.ts`          | Gateway startup wiring                             | 1 ✅  |
 | `src/gateway/server-http.ts`          | HTTP pipeline stages                               | 1 ✅  |
 | `src/telegram/http-handler.ts`        | Telegram webhook handler                           | 1 ✅  |
@@ -203,11 +210,11 @@ These items are verified against the actual source files — not just checked in
 | `src/gateway/api/channels.ts`         | Channel config REST API                            | 1 ✅  |
 | `src/gateway/api/whatsapp.ts`         | WhatsApp QR/connect/disconnect API                 | 1 ✅  |
 | `src/web/auth-store.ts`               | WhatsApp auth dir resolution                       | 1 ✅  |
-| `src/config/sessions/store.ts`        | Session metadata store                             | 2 ⬜  |
-| `src/config/sessions/session-file.ts` | Session transcript I/O                             | 2 ⬜  |
-| `src/memory/manager.ts`               | Vector memory index                                | 3 ⬜  |
-| `src/gateway/credentials.ts`          | OAuth token storage                                | 4 ⬜  |
-| `src/agents/auth-profiles/`           | API key pool + cooldown                            | 4 ⬜  |
-| `src/agents/cli-credentials.ts`       | **Delete** — CLI cred forwarding                   | 4 ⬜  |
-| `src/media/store.ts`                  | Media cache                                        | 5 ⬜  |
-| `src/logging/logger.ts`               | Log transport                                      | 6 ⬜  |
+| `src/config/sessions/store.ts`        | Session metadata store                             | 3 ✅  |
+| `src/config/sessions/session-file.ts` | Session transcript I/O                             | 3 ✅  |
+| `src/memory/manager.ts`               | Vector memory index                                | 4 ⬜  |
+| `src/gateway/credentials.ts`          | OAuth token storage                                | 5 ⬜  |
+| `src/agents/auth-profiles/`           | API key pool + cooldown                            | 5 ⬜  |
+| `src/agents/cli-credentials.ts`       | **Delete** — CLI cred forwarding                   | 5 ⬜  |
+| `src/media/store.ts`                  | Media cache                                        | 6 ⬜  |
+| `src/logging/logger.ts`               | Log transport                                      | 7 ⬜  |

@@ -92,6 +92,7 @@ Legend: ✅ complete · ⬜ pending · 🔒 deferred (requires coordination — 
 ### Scripts & Infra
 
 - [x] `scripts/`: product name, CLI commands, `.mjs` entry, `dist/LlamaClaw.app`, bundle IDs, Sparkle URLs (Swift binary refs preserved for Phase 4)
+- [x] `scripts/generate-host-env-security-policy-swift.mjs`: output target path updated to `apps/macos/Sources/LlamaClaw/HostEnvSecurityPolicy.generated.swift`
 - [x] `fly.toml` / `fly.private.toml`: app name → `llamaclaw`, volume → `llamaclaw_data` (OPENCLAW\_\* env vars deferred to Phase 4)
 - [x] `appcast.xml`: product name, GitHub repo URLs
 - [ ] `render.yaml`: `OPENCLAW_STATE_DIR`, `OPENCLAW_WORKSPACE_DIR`, `OPENCLAW_GATEWAY_TOKEN` env var keys _(blocked: Phase 4 env var rename)_

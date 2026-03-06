@@ -1,48 +1,64 @@
 # SECOND_STAGE Checklist (Code-Verified)
 
+## Verified Status Matrix (2026-03-06)
+
+| Phase                                                       | Status         | Verification                                                                                     |
+| ----------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------ |
+| Phase 1 — Baseline Drift and Repo Health                    | ✅ Completed   | `pnpm tsgo` + `pnpm check` both pass; stale refactor docs reconciled                             |
+| Phase 2 — Railway-Only Config and Path Semantics            | ✅ Completed   | Railway path/config guardrails implemented + tests added                                         |
+| Phase 3 — Session Store and Transcript PostgreSQL Migration | ✅ Completed   | DB transcript append/read/compact/delete wired; startup cache init wired; static tests passed    |
+| Phase 4 — Vector Memory PostgreSQL Migration                | ✅ Completed   | Railway memory manager now uses PostgreSQL (`chunks_vec`/`chunks_fts`/`memory_files`) + pg tests |
+| Phase 5 — Credentials PostgreSQL Migration                  | ⏳ In progress | Schema groundwork exists; encrypted DB read/write migration incomplete                           |
+| Phase 6 — Media and Logging Cloud End-State                 | ⏳ In progress | Partial cloud behavior exists; final in-memory media + stdout-only logging not fully complete    |
+| Phase 7 — Remove Local-Only Runtime Surface                 | ⏳ In progress | Some guards exist; full local-runtime surface removal incomplete                                 |
+| Phase 8 — Cloud Ops Validation (Manual)                     | ⬜ Not started | Requires Railway deployment validation                                                           |
+| Phase 9 — NoDramaLlama Contract Validation                  | ⬜ Not started | Requires deployed runtime validation                                                             |
+
 ## Phase 1 — Baseline Drift and Repo Health (P0)
 
-- [ ] Fix syntax errors in `src/infra/update-runner.test.ts`.
-- [ ] Make `pnpm tsgo` pass.
-- [ ] Make `pnpm check` pass, or document remaining blocker(s) in this file with owner + date.
-- [ ] Reconcile stale statuses in `refactor/FIRST_STAGE.md`.
-- [ ] Reconcile stale statuses in `refactor/IMPLEMENTATION_CHECKLIST.md`.
-- [ ] Reconcile stale statuses in `refactor/STORAGE.md`.
-- [ ] Reconcile stale statuses in `refactor/REBRAND_LLAMACLAW.md`.
-- [ ] Add a verified status matrix at the top of this file.
+- [x] Fix syntax errors in `src/infra/update-runner.test.ts`.
+- [x] Make `pnpm tsgo` pass.
+- [x] Make `pnpm check` pass, or document remaining blocker(s) in this file with owner + date.
+- [x] Reconcile stale statuses in `refactor/FIRST_STAGE.md`.
+- [x] Reconcile stale statuses in `refactor/IMPLEMENTATION_CHECKLIST.md`.
+- [x] Reconcile stale statuses in `refactor/STORAGE.md`.
+- [x] Reconcile stale statuses in `refactor/REBRAND_LLAMACLAW.md`.
+- [x] Add a verified status matrix at the top of this file.
 
 ## Phase 2 — Railway-Only Config and Path Semantics (P0)
 
-- [ ] Update `src/config/paths.ts` so `resolveConfigPath()` throws in Railway mode.
-- [ ] Update `src/config/paths.ts` so `resolveOAuthDir()` throws in Railway mode.
-- [ ] In Railway mode, ignore `LLAMACLAW_CONFIG_PATH`.
-- [ ] In Railway mode, ignore `LLAMACLAW_HOME`.
-- [ ] In Railway mode, ignore `LLAMACLAW_OAUTH_DIR`.
-- [ ] Keep `LLAMACLAW_STATE_DIR` as the only Railway path override.
-- [ ] Update `src/config/io.ts` so Railway `loadConfig()` cannot silently fall back to filesystem config loading.
-- [ ] Add/adjust tests for Railway path and config-loading guardrails.
+- [x] Update `src/config/paths.ts` so `resolveConfigPath()` throws in Railway mode.
+- [x] Update `src/config/paths.ts` so `resolveOAuthDir()` throws in Railway mode.
+- [x] In Railway mode, ignore `LLAMACLAW_CONFIG_PATH`.
+- [x] In Railway mode, ignore `LLAMACLAW_HOME`.
+- [x] In Railway mode, ignore `LLAMACLAW_OAUTH_DIR`.
+- [x] Keep `LLAMACLAW_STATE_DIR` as the only Railway path override.
+- [x] Update `src/config/io.ts` so Railway `loadConfig()` cannot silently fall back to filesystem config loading.
+- [x] Add/adjust tests for Railway path and config-loading guardrails.
 
 ## Phase 3 — Session Store and Transcript PostgreSQL Migration (P0)
 
-- [ ] Implement runtime `INSERT` path for transcript messages into `messages` table.
-- [ ] Implement runtime read path for transcript messages from `messages` table.
-- [ ] Refactor `src/config/sessions/transcript.ts` to use DB transcript storage in Railway mode.
-- [ ] Stop filesystem transcript writes in Railway mode.
-- [ ] Wire `initSessionStoreFromDb()` into gateway startup in `src/gateway/server.impl.ts`.
-- [ ] Replace synthetic `db:<sessionId>` transcript path assumptions with a canonical DB transcript reference strategy.
-- [ ] Refactor `src/gateway/session-utils.fs.ts` and related session/chat server methods for DB transcript reads in Railway mode.
-- [ ] Update session/chat tests to validate DB transcript lifecycle (append/read/compact/delete) in Railway mode.
+- [x] Implement runtime `INSERT` path for transcript messages into `messages` table.
+- [x] Implement runtime read path for transcript messages from `messages` table.
+- [x] Refactor `src/config/sessions/transcript.ts` to use DB transcript storage in Railway mode.
+- [x] Stop filesystem transcript writes in Railway mode.
+- [x] Wire `initSessionStoreFromDb()` into gateway startup in `src/gateway/server.impl.ts`.
+- [x] Replace synthetic `db:<sessionId>` transcript path assumptions with a canonical DB transcript reference strategy.
+- [x] Refactor `src/gateway/session-utils.fs.ts` and related session/chat server methods for DB transcript reads in Railway mode.
+- [x] Update session/chat tests to validate DB transcript lifecycle (append/read/compact/delete) in Railway mode.
+
+Verification note: local runtime/integration gateway tests were intentionally not used per `refactor/NEVER_LOCAL.md`; runtime validation remains Phase 8 cloud checks.
 
 ## Phase 4 — Vector Memory PostgreSQL Migration (P1)
 
-- [ ] Add `chunks_fts` schema creation in `src/infra/db-setup.ts`.
-- [ ] Implement PostgreSQL/pgvector memory index operations for Railway mode.
-- [ ] Implement PostgreSQL FTS query path for Railway mode.
-- [ ] Remove Railway runtime dependence on `node:sqlite` memory index paths.
-- [ ] Remove Railway runtime dependence on `sqlite-vec` memory index paths.
-- [ ] Remove Railway runtime dependence on chokidar-based memory file watchers.
-- [ ] Keep event-driven reindex triggers (session events + explicit sync triggers) for Railway mode.
-- [ ] Update memory tests for PostgreSQL backend behavior in Railway mode.
+- [x] Add `chunks_fts` schema creation in `src/infra/db-setup.ts`.
+- [x] Implement PostgreSQL/pgvector memory index operations for Railway mode.
+- [x] Implement PostgreSQL FTS query path for Railway mode.
+- [x] Remove Railway runtime dependence on `node:sqlite` memory index paths.
+- [x] Remove Railway runtime dependence on `sqlite-vec` memory index paths.
+- [x] Remove Railway runtime dependence on chokidar-based memory file watchers.
+- [x] Keep event-driven reindex triggers (session events + explicit sync triggers) for Railway mode.
+- [x] Update memory tests for PostgreSQL backend behavior in Railway mode.
 
 ## Phase 5 — Credentials PostgreSQL Migration (P1)
 
