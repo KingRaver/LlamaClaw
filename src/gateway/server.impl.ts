@@ -1,5 +1,9 @@
 import path from "node:path";
-import { resolveAgentWorkspaceDir, resolveDefaultAgentId } from "../agents/agent-scope.js";
+import {
+  listAgentIds,
+  resolveAgentWorkspaceDir,
+  resolveDefaultAgentId,
+} from "../agents/agent-scope.js";
 import { getActiveEmbeddedRunCount } from "../agents/pi-embedded-runner/runs.js";
 import { registerSkillsChangeListener } from "../agents/skills/refresh.js";
 import { initSubagentRegistry } from "../agents/subagent-registry.js";
@@ -22,7 +26,11 @@ import {
 } from "../config/config.js";
 import { buildRailwayConfig } from "../config/db-config.js";
 import { applyPluginAutoEnable } from "../config/plugin-auto-enable.js";
-import { resolveMainSessionKey } from "../config/sessions.js";
+import {
+  initSessionStoreFromDb,
+  resolveMainSessionKey,
+  resolveStorePath,
+} from "../config/sessions.js";
 import { clearAgentRunContext, onAgentEvent } from "../infra/agent-events.js";
 import {
   ensureControlUiAssetsBuilt,
@@ -401,6 +409,24 @@ export async function startGatewayServer(
     writeConfig: writeConfigFile,
     log,
   });
+
+  if (isRailwayMode()) {
+    const sessionAgentIds = Array.from(
+      new Set([resolveDefaultAgentId(cfgAtStart), ...listAgentIds(cfgAtStart)]),
+    );
+    const storePaths = new Set(
+      sessionAgentIds.map((agentId) => resolveStorePath(cfgAtStart.session?.store, { agentId })),
+    );
+    for (const storePath of storePaths) {
+      try {
+        await initSessionStoreFromDb(storePath);
+      } catch (err) {
+        log.warn(
+          `gateway: failed to initialize session store from DB (${storePath}): ${String(err)}`,
+        );
+      }
+    }
+  }
 
   initSubagentRegistry();
   const defaultAgentId = resolveDefaultAgentId(cfgAtStart);

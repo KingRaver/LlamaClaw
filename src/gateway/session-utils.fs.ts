@@ -9,6 +9,9 @@ import {
   resolveSessionTranscriptPath,
   resolveSessionTranscriptPathInDir,
 } from "../config/sessions.js";
+import { readSessionTranscriptMessagesFromDb } from "../config/sessions/transcript-db.js";
+import { isDbTranscriptRef } from "../config/sessions/transcript-ref.js";
+import { isDbAvailable } from "../infra/db.js";
 import { resolveRequiredHomeDir } from "../infra/home-dir.js";
 import { jsonUtf8Bytes } from "../infra/json-utf8-bytes.js";
 import { hasInterSessionUserProvenance } from "../sessions/input-provenance.js";
@@ -118,6 +121,17 @@ export function readSessionMessages(
   return messages;
 }
 
+export async function readSessionMessagesRuntime(
+  sessionId: string,
+  storePath: string | undefined,
+  sessionFile?: string,
+): Promise<unknown[]> {
+  if (isDbAvailable() && storePath) {
+    return await readSessionTranscriptMessagesFromDb({ sessionId, storePath });
+  }
+  return readSessionMessages(sessionId, storePath, sessionFile);
+}
+
 export function resolveSessionTranscriptCandidates(
   sessionId: string,
   storePath: string | undefined,
@@ -135,13 +149,16 @@ export function resolveSessionTranscriptCandidates(
 
   if (storePath) {
     const sessionsDir = path.dirname(storePath);
-    if (sessionFile) {
+    if (sessionFile && !isDbTranscriptRef(sessionFile)) {
       pushCandidate(() =>
         resolveSessionFilePath(sessionId, { sessionFile }, { sessionsDir, agentId }),
       );
     }
     pushCandidate(() => resolveSessionTranscriptPathInDir(sessionId, sessionsDir));
   } else if (sessionFile) {
+    if (isDbTranscriptRef(sessionFile)) {
+      return candidates;
+    }
     if (agentId) {
       pushCandidate(() => resolveSessionFilePath(sessionId, { sessionFile }, { agentId }));
     } else {
@@ -362,6 +379,64 @@ export function readSessionTitleFieldsFromTranscript(
       }
     }
   }
+}
+
+function extractFirstUserMessageFromMessages(
+  messages: unknown[],
+  opts?: { includeInterSession?: boolean },
+): string | null {
+  for (const entry of messages) {
+    if (!entry || typeof entry !== "object") {
+      continue;
+    }
+    const msg = entry as TranscriptMessage;
+    if (msg.role !== "user") {
+      continue;
+    }
+    if (opts?.includeInterSession !== true && hasInterSessionUserProvenance(msg)) {
+      continue;
+    }
+    const text = extractTextFromContent(msg.content);
+    if (text) {
+      return text;
+    }
+  }
+  return null;
+}
+
+function extractLastMessagePreviewFromMessages(messages: unknown[]): string | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const entry = messages[i];
+    if (!entry || typeof entry !== "object") {
+      continue;
+    }
+    const msg = entry as TranscriptMessage;
+    if (msg.role !== "user" && msg.role !== "assistant") {
+      continue;
+    }
+    const text = extractTextFromContent(msg.content);
+    if (text) {
+      return text;
+    }
+  }
+  return null;
+}
+
+export async function readSessionTitleFieldsFromTranscriptRuntime(
+  sessionId: string,
+  storePath: string | undefined,
+  sessionFile?: string,
+  agentId?: string,
+  opts?: { includeInterSession?: boolean },
+): Promise<SessionTitleFields> {
+  if (isDbAvailable() && storePath) {
+    const messages = await readSessionTranscriptMessagesFromDb({ sessionId, storePath });
+    return {
+      firstUserMessage: extractFirstUserMessageFromMessages(messages, opts),
+      lastMessagePreview: extractLastMessagePreviewFromMessages(messages),
+    };
+  }
+  return readSessionTitleFieldsFromTranscript(sessionId, storePath, sessionFile, agentId, opts);
 }
 
 function extractTextFromContent(content: TranscriptMessage["content"]): string | null {
@@ -733,4 +808,35 @@ export function readSessionPreviewItemsFromTranscript(
   }
 
   return [];
+}
+
+export async function readSessionPreviewItemsFromTranscriptRuntime(
+  sessionId: string,
+  storePath: string | undefined,
+  sessionFile: string | undefined,
+  agentId: string | undefined,
+  maxItems: number,
+  maxChars: number,
+): Promise<SessionPreviewItem[]> {
+  const boundedItems = Math.max(1, Math.min(maxItems, 50));
+  const boundedChars = Math.max(20, Math.min(maxChars, 2000));
+
+  if (isDbAvailable() && storePath) {
+    const messages = await readSessionTranscriptMessagesFromDb({ sessionId, storePath });
+    const previewMessages = messages
+      .filter((entry): entry is TranscriptPreviewMessage =>
+        Boolean(entry && typeof entry === "object"),
+      )
+      .slice(-(boundedItems * 8));
+    return buildPreviewItems(previewMessages, boundedItems, boundedChars);
+  }
+
+  return readSessionPreviewItemsFromTranscript(
+    sessionId,
+    storePath,
+    sessionFile,
+    agentId,
+    boundedItems,
+    boundedChars,
+  );
 }

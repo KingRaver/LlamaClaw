@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  resolveCredentialsDir,
   resolveDefaultConfigCandidates,
   resolveConfigPathCandidate,
   resolveConfigPath,
@@ -33,6 +34,65 @@ describe("oauth paths", () => {
     expect(resolveOAuthPath(env, "/custom/state")).toBe(
       path.join("/custom/state", "credentials", "oauth.json"),
     );
+  });
+});
+
+describe("Railway path guardrails", () => {
+  it("uses only LLAMACLAW_STATE_DIR override in Railway mode", () => {
+    const env = {
+      DATABASE_URL: "postgres://example/db",
+      LLAMACLAW_STATE_DIR: "/railway/state",
+      OPENCLAW_STATE_DIR: "/legacy/state",
+      CLAWDBOT_STATE_DIR: "/legacy/clawdbot",
+      LLAMACLAW_HOME: "/ignored/home",
+    } as NodeJS.ProcessEnv;
+
+    expect(resolveStateDir(env, () => "/home/test")).toBe(path.resolve("/railway/state"));
+  });
+
+  it("falls back to /data/llamaclaw in Railway mode when LLAMACLAW_STATE_DIR is unset", () => {
+    const env = {
+      DATABASE_URL: "postgres://example/db",
+      OPENCLAW_STATE_DIR: "/legacy/state",
+      CLAWDBOT_STATE_DIR: "/legacy/clawdbot",
+    } as NodeJS.ProcessEnv;
+
+    expect(resolveStateDir(env, () => "/home/test")).toBe("/data/llamaclaw");
+  });
+
+  it("ignores LLAMACLAW_CONFIG_PATH and LLAMACLAW_HOME for Railway config candidates", () => {
+    const env = {
+      DATABASE_URL: "postgres://example/db",
+      LLAMACLAW_STATE_DIR: "/railway/state",
+      LLAMACLAW_CONFIG_PATH: "/tmp/custom.json",
+      LLAMACLAW_HOME: "/ignored/home",
+    } as NodeJS.ProcessEnv;
+
+    expect(resolveConfigPathCandidate(env, () => "/home/test")).toBe(
+      path.join(path.resolve("/railway/state"), "llamaclaw.json"),
+    );
+  });
+
+  it("throws when resolving config path in Railway mode", () => {
+    const env = {
+      DATABASE_URL: "postgres://example/db",
+      LLAMACLAW_CONFIG_PATH: "/tmp/custom.json",
+      LLAMACLAW_HOME: "/ignored/home",
+    } as NodeJS.ProcessEnv;
+
+    expect(() => resolveConfigPath(env)).toThrow(/Railway mode/i);
+  });
+
+  it("throws when resolving oauth dir in Railway mode and keeps credentials under state dir", () => {
+    const env = {
+      DATABASE_URL: "postgres://example/db",
+      LLAMACLAW_STATE_DIR: "/railway/state",
+      LLAMACLAW_OAUTH_DIR: "/tmp/oauth-override",
+    } as NodeJS.ProcessEnv;
+    const stateDir = resolveStateDir(env, () => "/home/test");
+
+    expect(() => resolveOAuthDir(env, stateDir)).toThrow(/Railway mode/i);
+    expect(resolveCredentialsDir(env, stateDir)).toBe(path.join(stateDir, "credentials"));
   });
 });
 

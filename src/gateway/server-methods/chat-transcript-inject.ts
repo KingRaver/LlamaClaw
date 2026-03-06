@@ -15,14 +15,13 @@ export type GatewayInjectedTranscriptAppendResult = {
   error?: string;
 };
 
-export function appendInjectedAssistantMessageToTranscript(params: {
-  transcriptPath: string;
+export function buildInjectedAssistantTranscriptMessage(params: {
   message: string;
   label?: string;
   idempotencyKey?: string;
   abortMeta?: GatewayInjectedAbortMeta;
   now?: number;
-}): GatewayInjectedTranscriptAppendResult {
+}): AppendMessageArg & Record<string, unknown> {
   const now = params.now ?? Date.now();
   const labelPrefix = params.label ? `[${params.label}]\n\n` : "";
   const usage = {
@@ -39,7 +38,7 @@ export function appendInjectedAssistantMessageToTranscript(params: {
       total: 0,
     },
   };
-  const messageBody: AppendMessageArg & Record<string, unknown> = {
+  return {
     role: "assistant",
     content: [{ type: "text", text: `${labelPrefix}${params.message}` }],
     timestamp: now,
@@ -62,6 +61,23 @@ export function appendInjectedAssistantMessageToTranscript(params: {
         }
       : {}),
   };
+}
+
+export function appendInjectedAssistantMessageToTranscript(params: {
+  transcriptPath: string;
+  message: string;
+  label?: string;
+  idempotencyKey?: string;
+  abortMeta?: GatewayInjectedAbortMeta;
+  now?: number;
+}): GatewayInjectedTranscriptAppendResult {
+  const messageBody = buildInjectedAssistantTranscriptMessage({
+    message: params.message,
+    label: params.label,
+    idempotencyKey: params.idempotencyKey,
+    abortMeta: params.abortMeta,
+    now: params.now,
+  });
 
   try {
     // IMPORTANT: Use SessionManager so the entry is attached to the current leaf via parentId.

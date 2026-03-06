@@ -706,6 +706,15 @@ async function saveSessionStoreUnlocked(
     const client = await getClient();
     try {
       await client.query("BEGIN");
+      const sessionKeys = Object.keys(store);
+      if (sessionKeys.length === 0) {
+        await client.query("DELETE FROM sessions WHERE store_path = $1", [storePath]);
+      } else {
+        await client.query(
+          "DELETE FROM sessions WHERE store_path = $1 AND session_key <> ALL($2::text[])",
+          [storePath, sessionKeys],
+        );
+      }
       for (const [sessionKey, entry] of Object.entries(store)) {
         await client.query(
           `INSERT INTO sessions (store_path, session_key, entry, updated_at)

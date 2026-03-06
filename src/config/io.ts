@@ -47,6 +47,7 @@ import { normalizeConfigPaths } from "./normalize-paths.js";
 import {
   isRailwayMode,
   resolveConfigPath,
+  resolveConfigPathCandidate,
   resolveDefaultConfigCandidates,
   resolveStateDir,
 } from "./paths.js";
@@ -596,6 +597,9 @@ function warnIfConfigFromFuture(cfg: OpenClawConfig, logger: Pick<typeof console
 function resolveConfigPathForDeps(deps: Required<ConfigIoDeps>): string {
   if (deps.configPath) {
     return deps.configPath;
+  }
+  if (isRailwayMode(deps.env)) {
+    return resolveConfigPathCandidate(deps.env, deps.homedir);
   }
   return resolveConfigPath(deps.env, resolveStateDir(deps.env, deps.homedir));
 }
@@ -1357,6 +1361,12 @@ export function getRuntimeConfigSnapshot(): OpenClawConfig | null {
 export function loadConfig(): OpenClawConfig {
   if (runtimeConfigSnapshot) {
     return runtimeConfigSnapshot;
+  }
+  if (isRailwayMode()) {
+    throw new Error(
+      "Railway mode requires a runtime config snapshot before loadConfig(). " +
+        "Initialize config via buildRailwayConfig() during gateway startup.",
+    );
   }
   const io = createConfigIO();
   const configPath = io.configPath;

@@ -1,12 +1,10 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { getPairingAdapter } from "../channels/plugins/pairing.js";
 import type { ChannelId, ChannelPairingAdapter } from "../channels/plugins/types.js";
-import { resolveOAuthDir, resolveStateDir } from "../config/paths.js";
+import { resolveCredentialsDir } from "../config/paths.js";
 import { withFileLock as withPathLock } from "../infra/file-lock.js";
-import { resolveRequiredHomeDir } from "../infra/home-dir.js";
 import { readJsonFileWithFallback, writeJsonFileAtomically } from "../plugin-sdk/json-store.js";
 import { DEFAULT_ACCOUNT_ID } from "../routing/session-key.js";
 
@@ -44,11 +42,6 @@ type AllowFromStore = {
   version: 1;
   allowFrom: string[];
 };
-
-function resolveCredentialsDir(env: NodeJS.ProcessEnv = process.env): string {
-  const stateDir = resolveStateDir(env, () => resolveRequiredHomeDir(env, os.homedir));
-  return resolveOAuthDir(env, stateDir);
-}
 
 /** Sanitize channel ID for use in filenames (prevent path traversal). */
 function safeChannelKey(channel: PairingChannel): string {

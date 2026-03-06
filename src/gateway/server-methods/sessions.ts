@@ -14,9 +14,15 @@ import {
   type SessionEntry,
   updateSessionStore,
 } from "../../config/sessions.js";
+import {
+  compactSessionTranscriptMessagesInDb,
+  deleteSessionTranscriptMessagesFromDb,
+} from "../../config/sessions/transcript-db.js";
+import { createDbTranscriptRef } from "../../config/sessions/transcript-ref.js";
 import { unbindThreadBindingsBySessionKey } from "../../discord/monitor/thread-bindings.js";
 import { logVerbose } from "../../globals.js";
 import { createInternalHookEvent, triggerInternalHook } from "../../hooks/internal-hooks.js";
+import { isDbAvailable } from "../../infra/db.js";
 import { getGlobalHookRunner } from "../../plugins/hook-runner-global.js";
 import {
   isSubagentSessionKey,
@@ -42,7 +48,7 @@ import {
   loadCombinedSessionStoreForGateway,
   loadSessionEntry,
   pruneLegacyStoreKeys,
-  readSessionPreviewItemsFromTranscript,
+  readSessionPreviewItemsFromTranscriptRuntime,
   resolveGatewaySessionStoreTarget,
   resolveSessionModelRef,
   resolveSessionTranscriptCandidates,
@@ -126,15 +132,22 @@ function migrateAndPruneSessionStoreKey(params: {
   return { target, primaryKey, entry: params.store[primaryKey] };
 }
 
-function archiveSessionTranscriptsForSession(params: {
+async function archiveSessionTranscriptsForSession(params: {
   sessionId: string | undefined;
   storePath: string;
   sessionFile?: string;
   agentId?: string;
   reason: "reset" | "deleted";
-}): string[] {
+}): Promise<string[]> {
   if (!params.sessionId) {
     return [];
+  }
+  if (isDbAvailable()) {
+    const deletedCount = await deleteSessionTranscriptMessagesFromDb({
+      sessionId: params.sessionId,
+      storePath: params.storePath,
+    });
+    return deletedCount > 0 ? [createDbTranscriptRef(params.sessionId)] : [];
   }
   return archiveSessionTranscripts({
     sessionId: params.sessionId,
@@ -326,7 +339,7 @@ export const sessionsHandlers: GatewayRequestHandlers = {
     });
     respond(true, result, undefined);
   },
-  "sessions.preview": ({ params, respond }) => {
+  "sessions.preview": async ({ params, respond }) => {
     if (!assertValidParams(params, validateSessionsPreviewParams, "sessions.preview", respond)) {
       return;
     }
@@ -368,7 +381,7 @@ export const sessionsHandlers: GatewayRequestHandlers = {
           previews.push({ key, status: "missing", items: [] });
           continue;
         }
-        const items = readSessionPreviewItemsFromTranscript(
+        const items = await readSessionPreviewItemsFromTranscriptRuntime(
           entry.sessionId,
           target.storePath,
           entry.sessionFile,
@@ -523,7 +536,7 @@ export const sessionsHandlers: GatewayRequestHandlers = {
       return nextEntry;
     });
     // Archive old transcript so it doesn't accumulate on disk (#14869).
-    archiveSessionTranscriptsForSession({
+    await archiveSessionTranscriptsForSession({
       sessionId: oldSessionId,
       storePath,
       sessionFile: oldSessionFile,
@@ -590,7 +603,7 @@ export const sessionsHandlers: GatewayRequestHandlers = {
 
     const archived =
       deleted && deleteTranscript
-        ? archiveSessionTranscriptsForSession({
+        ? await archiveSessionTranscriptsForSession({
             sessionId,
             storePath,
             sessionFile: entry?.sessionFile,
@@ -640,6 +653,59 @@ export const sessionsHandlers: GatewayRequestHandlers = {
           key: target.canonicalKey,
           compacted: false,
           reason: "no sessionId",
+        },
+        undefined,
+      );
+      return;
+    }
+
+    if (isDbAvailable()) {
+      const compacted = await compactSessionTranscriptMessagesInDb({
+        sessionId,
+        storePath,
+        maxMessages: maxLines,
+      });
+      if (!compacted.compacted) {
+        const payload =
+          compacted.kept > 0
+            ? {
+                ok: true,
+                key: target.canonicalKey,
+                compacted: false,
+                kept: compacted.kept,
+              }
+            : {
+                ok: true,
+                key: target.canonicalKey,
+                compacted: false,
+                kept: compacted.kept,
+                reason: "no transcript",
+              };
+        respond(true, payload, undefined);
+        return;
+      }
+
+      await updateSessionStore(storePath, (store) => {
+        const entryKey = compactTarget.primaryKey;
+        const entryToUpdate = store[entryKey];
+        if (!entryToUpdate) {
+          return;
+        }
+        delete entryToUpdate.inputTokens;
+        delete entryToUpdate.outputTokens;
+        delete entryToUpdate.totalTokens;
+        delete entryToUpdate.totalTokensFresh;
+        entryToUpdate.updatedAt = Date.now();
+      });
+
+      respond(
+        true,
+        {
+          ok: true,
+          key: target.canonicalKey,
+          compacted: true,
+          archived: createDbTranscriptRef(sessionId),
+          kept: compacted.kept,
         },
         undefined,
       );

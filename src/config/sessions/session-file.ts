@@ -1,6 +1,7 @@
 import { isDbAvailable } from "../../infra/db.js";
 import { resolveSessionFilePath } from "./paths.js";
 import { updateSessionStore } from "./store.js";
+import { createDbTranscriptRef } from "./transcript-ref.js";
 import type { SessionEntry } from "./types.js";
 
 export async function resolveAndPersistSessionFile(params: {
@@ -18,10 +19,10 @@ export async function resolveAndPersistSessionFile(params: {
   const baseEntry = params.sessionEntry ??
     sessionStore[sessionKey] ?? { sessionId, updatedAt: Date.now() };
 
-  // In Railway mode there is no local filesystem for session transcripts.
-  // Use a DB-backed identifier instead of a real file path.
+  // In Railway mode session transcripts are stored in PostgreSQL.
+  // Persist a canonical DB transcript reference instead of a local file path.
   if (isDbAvailable()) {
-    const sessionFile = `db:${sessionId}`;
+    const sessionFile = createDbTranscriptRef(sessionId);
     const persistedEntry: SessionEntry = {
       ...baseEntry,
       sessionId,

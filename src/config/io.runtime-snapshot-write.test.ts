@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { withEnvAsync } from "../test-utils/env.js";
 import { withTempHome } from "./home-env.test-harness.js";
 import {
   clearConfigCache,
@@ -12,6 +13,15 @@ import {
 import type { OpenClawConfig } from "./types.js";
 
 describe("runtime config snapshot writes", () => {
+  it("rejects Railway loadConfig when runtime snapshot is not initialized", async () => {
+    await withEnvAsync({ DATABASE_URL: "postgres://example/db" }, async () => {
+      clearRuntimeConfigSnapshot();
+      clearConfigCache();
+
+      expect(() => loadConfig()).toThrow(/runtime config snapshot/i);
+    });
+  });
+
   it("preserves source secret refs when writeConfigFile receives runtime-resolved config", async () => {
     await withTempHome("openclaw-config-runtime-write-", async (home) => {
       const configPath = path.join(home, ".openclaw", "openclaw.json");
