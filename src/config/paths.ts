@@ -79,16 +79,17 @@ export function resolveStateDir(
   env: NodeJS.ProcessEnv = process.env,
   homedir: () => string = envHomedir(env),
 ): string {
+  // Railway mode is cloud-only. Only LLAMACLAW_STATE_DIR is honored there.
+  if (isRailwayMode(env)) {
+    const railwayOverride = env.LLAMACLAW_STATE_DIR?.trim();
+    return railwayOverride ? path.resolve(railwayOverride) : "/data/llamaclaw";
+  }
+
   const effectiveHomedir = () => resolveRequiredHomeDir(env, homedir);
   const override =
     env.LLAMACLAW_STATE_DIR?.trim() ||
     env.OPENCLAW_STATE_DIR?.trim() ||
     env.CLAWDBOT_STATE_DIR?.trim();
-
-  // Railway mode: skip home dir scanning — use Volume mount path directly.
-  if (isRailwayMode(env)) {
-    return override ?? "/data/llamaclaw";
-  }
 
   if (override) {
     return resolveUserPath(override, env, effectiveHomedir);
@@ -143,6 +144,10 @@ export function resolveCanonicalConfigPath(
   env: NodeJS.ProcessEnv = process.env,
   stateDir: string = resolveStateDir(env, envHomedir(env)),
 ): string {
+  if (isRailwayMode(env)) {
+    return path.join(stateDir, CONFIG_FILENAME);
+  }
+
   const override =
     env.LLAMACLAW_CONFIG_PATH?.trim() ||
     env.OPENCLAW_CONFIG_PATH?.trim() ||
@@ -188,6 +193,12 @@ export function resolveConfigPath(
   stateDir: string = resolveStateDir(env, envHomedir(env)),
   homedir: () => string = envHomedir(env),
 ): string {
+  if (isRailwayMode(env)) {
+    throw new Error(
+      "resolveConfigPath() is unavailable in Railway mode. Config is loaded from runtime snapshot/DB.",
+    );
+  }
+
   const override = env.LLAMACLAW_CONFIG_PATH?.trim() || env.OPENCLAW_CONFIG_PATH?.trim();
   if (override) {
     return resolveUserPath(override, env, homedir);
@@ -227,6 +238,10 @@ export function resolveDefaultConfigCandidates(
   env: NodeJS.ProcessEnv = process.env,
   homedir: () => string = envHomedir(env),
 ): string[] {
+  if (isRailwayMode(env)) {
+    return [path.join(resolveStateDir(env, homedir), CONFIG_FILENAME)];
+  }
+
   const effectiveHomedir = () => resolveRequiredHomeDir(env, homedir);
   const explicit =
     env.LLAMACLAW_CONFIG_PATH?.trim() ||
@@ -271,6 +286,26 @@ export function resolveGatewayLockDir(tmpdir: () => string = os.tmpdir): string 
 const OAUTH_FILENAME = "oauth.json";
 
 /**
+ * Filesystem credentials directory for channels/session auth artifacts.
+ *
+ * In Railway mode this intentionally ignores LLAMACLAW_OAUTH_DIR and derives from
+ * LLAMACLAW_STATE_DIR so WhatsApp auth/session artifacts stay on the mounted volume.
+ */
+export function resolveCredentialsDir(
+  env: NodeJS.ProcessEnv = process.env,
+  stateDir: string = resolveStateDir(env, envHomedir(env)),
+): string {
+  if (isRailwayMode(env)) {
+    return path.join(stateDir, "credentials");
+  }
+  const override = env.LLAMACLAW_OAUTH_DIR?.trim() || env.OPENCLAW_OAUTH_DIR?.trim();
+  if (override) {
+    return resolveUserPath(override, env, envHomedir(env));
+  }
+  return path.join(stateDir, "credentials");
+}
+
+/**
  * OAuth credentials storage directory.
  *
  * Precedence:
@@ -281,11 +316,12 @@ export function resolveOAuthDir(
   env: NodeJS.ProcessEnv = process.env,
   stateDir: string = resolveStateDir(env, envHomedir(env)),
 ): string {
-  const override = env.LLAMACLAW_OAUTH_DIR?.trim() || env.OPENCLAW_OAUTH_DIR?.trim();
-  if (override) {
-    return resolveUserPath(override, env, envHomedir(env));
+  if (isRailwayMode(env)) {
+    throw new Error(
+      "resolveOAuthDir() is unavailable in Railway mode. OAuth/auth profiles are stored in PostgreSQL.",
+    );
   }
-  return path.join(stateDir, "credentials");
+  return resolveCredentialsDir(env, stateDir);
 }
 
 export function resolveOAuthPath(

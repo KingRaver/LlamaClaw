@@ -278,7 +278,10 @@ export type {
   WindowsSpawnProgram,
   WindowsSpawnResolution,
 } from "./windows-spawn.js";
-export { resolvePreferredLlamaClawTmpDir } from "../infra/tmp-openclaw-dir.js";
+export {
+  resolvePreferredLlamaClawTmpDir,
+  resolvePreferredOpenClawTmpDir,
+} from "../infra/tmp-openclaw-dir.js";
 export {
   runPluginCommandWithTimeout,
   type PluginCommandRunOptions,

@@ -40,7 +40,7 @@ The source code currently defaults to a local filesystem layout. On Railway, any
 **Path env vars policy** (`src/config/paths.ts`):
 
 - Keep `LLAMACLAW_STATE_DIR` for Railway volume-backed WhatsApp session persistence.
-- Remove `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR` (local filesystem-only semantics).
+- In Railway mode, ignore `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, and `LLAMACLAW_OAUTH_DIR` via explicit path guardrails (`resolveConfigPath()`/`resolveOAuthDir()` throw; state/config candidates ignore local-only overrides).
 
 ---
 
@@ -298,16 +298,16 @@ Not part of the baseline Railway runtime path. Keep unset unless a maintainer ex
 
 `LLAMACLAW_STATE_DIR` is intentionally excluded from this list because Railway WhatsApp auth persistence depends on it.
 
-| Variable                   | Reason                                  |
-| -------------------------- | --------------------------------------- |
-| `LLAMACLAW_CONFIG_PATH`    | No config file                          |
-| `LLAMACLAW_HOME`           | No home dir                             |
-| `LLAMACLAW_OAUTH_DIR`      | No credential files                     |
-| `LLAMACLAW_LAUNCHD_LABEL`  | macOS-only                              |
-| `LLAMACLAW_SYSTEMD_UNIT`   | Linux service — Railway handles process |
-| `LLAMACLAW_NO_RESPAWN`     | Railway handles restarts                |
-| `LLAMACLAW_LOAD_SHELL_ENV` | No shell env on Railway                 |
-| `LLAMACLAW_NIX_MODE`       | Not applicable                          |
+| Variable                   | Reason                                                         |
+| -------------------------- | -------------------------------------------------------------- |
+| `LLAMACLAW_CONFIG_PATH`    | Ignored in Railway mode (no config file)                       |
+| `LLAMACLAW_HOME`           | Ignored in Railway mode (no home-dir path resolution)          |
+| `LLAMACLAW_OAUTH_DIR`      | Ignored in Railway mode (OAuth/auth profiles in DB path model) |
+| `LLAMACLAW_LAUNCHD_LABEL`  | macOS-only                                                     |
+| `LLAMACLAW_SYSTEMD_UNIT`   | Linux service — Railway handles process                        |
+| `LLAMACLAW_NO_RESPAWN`     | Railway handles restarts                                       |
+| `LLAMACLAW_LOAD_SHELL_ENV` | No shell env on Railway                                        |
+| `LLAMACLAW_NIX_MODE`       | Not applicable                                                 |
 
 ---
 
@@ -379,20 +379,20 @@ Until then: **one PostgreSQL database, no Redis**.
 
 ### Phase 1 — Config & Path Resolution (P0)
 
-- [~] Refactor `src/config/paths.ts` — `isRailwayMode()` and `resolveStateDir()` Railway path are done; `resolveConfigPath()` still does NOT throw in Railway mode (falls through to file candidate scan); full removal of filesystem path resolution is incomplete
+- [x] Refactor `src/config/paths.ts` — Railway mode now enforces cloud path semantics: `resolveConfigPath()`/`resolveOAuthDir()` throw, `resolveStateDir()` only honors `LLAMACLAW_STATE_DIR`, and Railway config candidates ignore local-only overrides
 - [ ] Refactor `src/infra/home-dir.ts` — home dir detection still present; not yet removed
-- [~] Refactor `src/config/io.ts` → `loadConfig()` — `buildRailwayConfig()` in `src/config/db-config.ts` overlays DB config at gateway startup via `setRuntimeConfigSnapshot()`; `loadConfig()` itself still reads from files first (existing file path not replaced)
+- [x] Refactor `src/config/io.ts` → `loadConfig()` — Railway mode now requires runtime snapshot initialization and throws instead of falling back to filesystem config reads
 - [x] Refactor `src/config/io.ts` → `writeConfigFile()` — confirmed: checks `isRailwayMode()` at line 1397 and calls `updateConfigInDb()` before file write (`src/config/io.ts:1392-1411`)
 - [ ] Refactor `src/config/config.ts` — mtime-based cache invalidation still present; not yet removed
-- [ ] Remove local-only env vars from code: `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR` (note: `LLAMACLAW_STATE_DIR` is intentionally kept for WhatsApp Volume path in Phase 1)
+- [x] Remove local-only env vars from Railway runtime surface: `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR` are ignored/blocked in Railway mode (`LLAMACLAW_STATE_DIR` intentionally kept for WhatsApp Volume path)
 
 ### Phase 2 — Session Storage (P0)
 
-- [ ] Create PostgreSQL `sessions` table — JSONB entry column, indexed on `(agent_id, session_key)`
-- [ ] Refactor `src/config/sessions/store.ts` — replace file read/write with PostgreSQL; replace promise write-lock with `SELECT ... FOR UPDATE`
-- [ ] Create PostgreSQL `messages` table — columns: `session_id`, `role`, `content JSONB`, `created_at`; indexed on `(session_id, created_at)`
+- [x] Create PostgreSQL `sessions` table — JSONB entry column, indexed on `(store_path, session_key)`
+- [~] Refactor `src/config/sessions/store.ts` — DB-backed load/save paths are present in Railway mode, but full transactional lock semantics (`SELECT ... FOR UPDATE`) are still pending
+- [x] Create PostgreSQL `messages` table — columns include `session_id`, `store_path`, `role`, `content JSONB`, `raw`, `created_at`; indexed on `(session_id, created_at)`
 - [ ] Refactor `src/config/sessions/session-file.ts` — replace `.jsonl` append with `INSERT INTO messages`; replace file read with `SELECT ... ORDER BY created_at`
-- [ ] Update `src/memory/session-files.ts` → `listSessionFilesForAgent()` — replace filesystem scan with PostgreSQL query
+- [x] Update `src/memory/session-files.ts` → `listSessionFilesForAgent()` — Railway mode queries PostgreSQL `messages` for distinct session ids
 
 ### Phase 3 — Vector Memory Database (P1)
 

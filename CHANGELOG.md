@@ -2,6 +2,35 @@
 
 ---
 
+## LlamaClaw — Phase 4 Vector Memory PostgreSQL Completion
+
+### Changes
+
+- Railway/Memory: complete Phase 4 by moving builtin memory indexing/search in Railway mode to PostgreSQL with `memory_files`, `memory_meta`, `chunks_fts`, and `chunks_vec` as the active runtime backend.
+- Railway/Memory search: add PostgreSQL full-text query routing for keyword/hybrid retrieval in Railway mode and keep hybrid scoring behavior aligned with existing vector+text merge semantics.
+- Railway/Memory sync: keep event-driven reindex behavior (session transcript events + explicit sync triggers) in Railway mode while removing Railway runtime dependence on local SQLite index/watcher paths.
+- Tests/Memory: add Railway PostgreSQL memory manager coverage for sync/index writes and PostgreSQL FTS search execution paths.
+
+### Fixes
+
+- Railway/Memory backend selection: builtin manager resolution now chooses PostgreSQL in `DATABASE_URL` mode, preventing Railway memory operations from depending on local `node:sqlite`/`sqlite-vec` runtime paths.
+
+---
+
+## LlamaClaw — Phase 3 Transcript PostgreSQL Completion + Tracker Sync
+
+### Changes
+
+- Railway/Sessions: complete Phase 3 transcript migration by moving transcript append/read/compact/delete lifecycle to PostgreSQL in Railway mode, including startup session-store hydration and canonical `db:session:<sessionId>` transcript refs.
+- Gateway/Sessions: make session preview/history/reset/delete flows DB-aware in Railway mode so session operations no longer depend on filesystem transcript paths.
+- Docs/Refactor: synchronize Phase 3 completion status across `refactor/SECOND_STAGE.md`, `refactor/IMPLEMENTATION_CHECKLIST.md`, and `refactor/FIRST_STAGE.md`, including explicit cloud-only validation notes per `refactor/NEVER_LOCAL.md`.
+
+### Fixes
+
+- Railway/Sessions listing: stop emitting legacy `db:<sessionId>` synthetic transcript identifiers and use canonical DB transcript references consistently across memory/session utilities.
+
+---
+
 ## LlamaClaw — NoDramaLlama Integration + Ollama Discovery Fix
 
 ### Changes

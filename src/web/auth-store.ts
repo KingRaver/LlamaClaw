@@ -2,7 +2,7 @@ import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { formatCliCommand } from "../cli/command-format.js";
-import { resolveOAuthDir } from "../config/paths.js";
+import { resolveCredentialsDir } from "../config/paths.js";
 import { info, success } from "../globals.js";
 import { getChildLogger } from "../logging.js";
 import { DEFAULT_ACCOUNT_ID } from "../routing/session-key.js";
@@ -11,7 +11,7 @@ import type { WebChannel } from "../utils.js";
 import { jidToE164, resolveUserPath } from "../utils.js";
 
 export function resolveDefaultWebAuthDir(): string {
-  return path.join(resolveOAuthDir(), "whatsapp", DEFAULT_ACCOUNT_ID);
+  return path.join(resolveCredentialsDir(), "whatsapp", DEFAULT_ACCOUNT_ID);
 }
 
 export const WA_WEB_AUTH_DIR = resolveDefaultWebAuthDir();

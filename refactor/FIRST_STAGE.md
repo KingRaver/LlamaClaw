@@ -39,13 +39,13 @@
 
 - [x] Add `isRailwayMode()` export — `Boolean(process.env.DATABASE_URL)`
 - [x] `resolveStateDir()` in Railway mode: return `LLAMACLAW_STATE_DIR ?? "/data/llamaclaw"` (no home dir scan)
-- [ ] `resolveConfigPath()` in Railway mode: throw (no config file on Railway)
-- [ ] `resolveOAuthDir()` in Railway mode: throw (OAuth stored in DB)
+- [x] `resolveConfigPath()` in Railway mode: throw (no config file on Railway)
+- [x] `resolveOAuthDir()` in Railway mode: throw (OAuth stored in DB)
 
 ### A6 — Block legacy local-only env vars in Railway mode
 
-- [ ] `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR` — these are still read by `paths.ts` without any `isRailwayMode()` guard. Add explicit Railway-mode guards so local-only path inputs are ignored by design.
-- [x] Keep `LLAMACLAW_STATE_DIR` — required for WhatsApp Baileys sessions on Railway Volume; `resolveStateDir()` correctly uses it in Railway mode (`src/config/paths.ts:89`)
+- [x] `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR` — ignored in Railway mode by explicit `paths.ts` guardrails (`resolveConfigPath()`/`resolveOAuthDir()` throw; Railway candidate/state logic ignores local-only overrides)
+- [x] Keep `LLAMACLAW_STATE_DIR` — required for WhatsApp Baileys sessions on Railway Volume; Railway mode only honors `LLAMACLAW_STATE_DIR` as a path override
 
 ---
 
@@ -92,7 +92,7 @@
 
 ### B6 — WhatsApp Baileys session path verification
 
-- [x] Confirm auth state dir derives from `resolveStateDir()`: `WA_WEB_AUTH_DIR` = `resolveDefaultWebAuthDir()` → `resolveOAuthDir()` → `resolveStateDir()` → `$LLAMACLAW_STATE_DIR/credentials/whatsapp/default` (`src/web/auth-store.ts:13-17`, not `src/web/inbound.ts`)
+- [x] Confirm auth state dir derives from `resolveStateDir()`: `WA_WEB_AUTH_DIR` = `resolveDefaultWebAuthDir()` → `resolveCredentialsDir()` → `resolveStateDir()` → `$LLAMACLAW_STATE_DIR/credentials/whatsapp/default` (`src/web/auth-store.ts`, not `src/web/inbound.ts`)
 - [ ] Set `LLAMACLAW_STATE_DIR=/data/llamaclaw` in Railway env (points to Railway Volume)
 - [ ] **Test**: complete deploy; verify Baileys auto-reconnects after Railway restart (no new QR) ✓
 
@@ -112,11 +112,26 @@
 ## Shared Checklist
 
 - [x] `pnpm build` passes with no TypeScript errors
-- [ ] `pnpm check` passes (lint/format)
+- [x] `pnpm check` passes (lint/format)
 - [ ] `GET /api/channels` returns JSON on Railway deploy
 - [ ] Telegram `/start` → agent replies end-to-end
 - [ ] WhatsApp QR scan → agent replies end-to-end
 - [ ] Railway restart → WhatsApp auto-reconnects without re-scan
+
+---
+
+## Phase 3 Status Sync (Matches `SECOND_STAGE.md`)
+
+- [x] Implement runtime `INSERT` path for transcript messages into `messages` table
+- [x] Implement runtime read path for transcript messages from `messages` table
+- [x] Refactor `src/config/sessions/transcript.ts` to use DB transcript storage in Railway mode
+- [x] Stop filesystem transcript writes in Railway mode
+- [x] Wire `initSessionStoreFromDb()` into gateway startup in `src/gateway/server.impl.ts`
+- [x] Replace synthetic `db:<sessionId>` assumptions with canonical `db:session:<sessionId>` transcript refs
+- [x] Refactor `src/gateway/session-utils.fs.ts` and related session/chat server methods for DB transcript reads in Railway mode
+- [x] Update session/chat tests for DB transcript lifecycle (append/read/compact/delete) in Railway mode
+
+Verification note: local runtime/integration gateway tests were intentionally not used per `refactor/NEVER_LOCAL.md`; runtime validation remains cloud-only/manual.
 
 ---
 

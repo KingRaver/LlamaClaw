@@ -167,3 +167,10 @@ export function resolvePreferredLlamaClawTmpDir(
     return ensureTrustedFallbackDir();
   }
 }
+
+/** @deprecated Use resolvePreferredLlamaClawTmpDir instead. */
+export function resolvePreferredOpenClawTmpDir(
+  options: ResolvePreferredLlamaClawTmpDirOptions = {},
+): string {
+  return resolvePreferredLlamaClawTmpDir(options);
+}

@@ -1,10 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { CURRENT_SESSION_VERSION, SessionManager } from "@mariozechner/pi-coding-agent";
+import { isDbAvailable } from "../../infra/db.js";
 import { emitSessionTranscriptUpdate } from "../../sessions/transcript-events.js";
 import { resolveDefaultSessionStorePath } from "./paths.js";
 import { resolveAndPersistSessionFile } from "./session-file.js";
 import { loadSessionStore } from "./store.js";
+import { appendSessionTranscriptMessageToDb } from "./transcript-db.js";
 import type { SessionEntry } from "./types.js";
 
 function stripQuery(value: string): string {
@@ -126,12 +128,9 @@ export async function appendAssistantMessageToSessionTranscript(params: {
     };
   }
 
-  await ensureSessionHeader({ sessionFile, sessionId: entry.sessionId });
-
-  const sessionManager = SessionManager.open(sessionFile);
-  sessionManager.appendMessage({
-    role: "assistant",
-    content: [{ type: "text", text: mirrorText }],
+  const message = {
+    role: "assistant" as const,
+    content: [{ type: "text" as const, text: mirrorText }],
     api: "openai-responses",
     provider: "openclaw",
     model: "delivery-mirror",
@@ -149,9 +148,28 @@ export async function appendAssistantMessageToSessionTranscript(params: {
         total: 0,
       },
     },
-    stopReason: "stop",
+    stopReason: "stop" as const,
     timestamp: Date.now(),
-  });
+  } satisfies Record<string, unknown>;
+
+  if (isDbAvailable()) {
+    const appended = await appendSessionTranscriptMessageToDb({
+      sessionId: entry.sessionId,
+      storePath,
+      message,
+      createdAtMs: message.timestamp,
+    });
+    if (!appended.ok) {
+      return { ok: false, reason: appended.error };
+    }
+    emitSessionTranscriptUpdate(sessionFile);
+    return { ok: true, sessionFile };
+  }
+
+  await ensureSessionHeader({ sessionFile, sessionId: entry.sessionId });
+
+  const sessionManager = SessionManager.open(sessionFile);
+  sessionManager.appendMessage(message);
 
   emitSessionTranscriptUpdate(sessionFile);
   return { ok: true, sessionFile };
