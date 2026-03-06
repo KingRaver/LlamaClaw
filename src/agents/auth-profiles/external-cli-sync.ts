@@ -1,3 +1,4 @@
+import { isDbAvailable } from "../../infra/db.js";
 import {
   readQwenCliCredentialsCached,
   readMiniMaxCliCredentialsCached,
@@ -87,6 +88,9 @@ function syncExternalCliCredentialsForProvider(
  * Returns true if any credentials were updated.
  */
 export function syncExternalCliCredentials(store: AuthProfileStore): boolean {
+  if (isDbAvailable()) {
+    return false;
+  }
   let mutated = false;
   const now = Date.now();
 

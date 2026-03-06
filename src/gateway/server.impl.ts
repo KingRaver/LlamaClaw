@@ -4,6 +4,7 @@ import {
   resolveAgentWorkspaceDir,
   resolveDefaultAgentId,
 } from "../agents/agent-scope.js";
+import { initAuthProfileStoreFromDb } from "../agents/auth-profiles.js";
 import { getActiveEmbeddedRunCount } from "../agents/pi-embedded-runner/runs.js";
 import { registerSkillsChangeListener } from "../agents/skills/refresh.js";
 import { initSubagentRegistry } from "../agents/subagent-registry.js";
@@ -264,6 +265,11 @@ export async function startGatewayServer(
       await ensureDbSchema();
     } catch (err) {
       log.warn(`gateway: Railway DB schema setup failed (non-fatal): ${String(err)}`);
+    }
+    try {
+      await initAuthProfileStoreFromDb();
+    } catch (err) {
+      log.warn(`gateway: auth profile DB preload failed (non-fatal): ${String(err)}`);
     }
     const railwayConfig = await buildRailwayConfig(configSnapshot.config);
     setRuntimeConfigSnapshot(railwayConfig);

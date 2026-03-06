@@ -35,17 +35,21 @@ export function buildGatewayRuntimeHints(
   }
   const platform = options.platform ?? process.platform;
   const env = options.env ?? process.env;
-  const fileLog = (() => {
+  const loggerSettings = (() => {
     try {
-      return getResolvedLoggerSettings().file;
+      return getResolvedLoggerSettings();
     } catch {
       return null;
     }
   })();
+  const fileLog = loggerSettings?.transport === "file" ? loggerSettings.file : null;
+  const stdoutOnly = loggerSettings?.transport === "stdout";
   if (platform === "linux" && isSystemdUnavailableDetail(runtime.detail)) {
     hints.push(...renderSystemdUnavailableHints({ wsl: isWSLEnv() }));
     if (fileLog) {
       hints.push(`File logs: ${fileLog}`);
+    } else if (stdoutOnly) {
+      hints.push("Logs: stdout");
     }
     return hints;
   }
@@ -60,6 +64,8 @@ export function buildGatewayRuntimeHints(
     hints.push(`Service not installed. Run: ${formatCliCommand("openclaw gateway install", env)}`);
     if (fileLog) {
       hints.push(`File logs: ${fileLog}`);
+    } else if (stdoutOnly) {
+      hints.push("Logs: stdout");
     }
     return hints;
   }
@@ -67,6 +73,8 @@ export function buildGatewayRuntimeHints(
     hints.push("Service is loaded but not running (likely exited immediately).");
     if (fileLog) {
       hints.push(`File logs: ${fileLog}`);
+    } else if (stdoutOnly) {
+      hints.push("Logs: stdout");
     }
     if (platform === "darwin") {
       const logs = resolveGatewayLogPaths(env);

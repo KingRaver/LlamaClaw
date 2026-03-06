@@ -137,33 +137,35 @@ Verification note: local runtime/integration gateway tests were intentionally no
 
 ---
 
-## Phase 5 — Credentials (PostgreSQL) — Partially Done
+## Phase 5 — Credentials (PostgreSQL) — Done
 
 > Reference: STORAGE.md §4, §13 Phase 5
 
 - [x] **Create `oauth_tokens` table** in `ensureDbSchema()`
 - [x] **Create `auth_profiles` table** in `ensureDbSchema()`
-- [x] **`src/agents/auth-profiles/store.ts`** — Railway mode: `loadAuthProfileStoreForAgent` returns empty store; `saveAuthProfileStore` no-ops; `updateAuthProfileStoreWithLock` skips file lock
+- [x] **`src/agents/auth-profiles/store.ts`** — Railway mode now preloads cache from DB, serves sync reads from cache, and persists writes to encrypted PostgreSQL rows
 - [x] **`src/agents/auth-profiles/paths.ts`** — `ensureAuthStoreFile` no-ops in Railway mode
-- [ ] Full PostgreSQL credential storage (read/write profiles from DB) — deferred; env vars provide credentials in Railway
+- [x] **Encrypted PostgreSQL credential storage** — `auth_profiles` + `oauth_tokens` read/write wired via pgcrypto, with startup preload and OAuth token synchronization
+- [x] **Railway CLI credential forwarding disabled** — `src/agents/cli-credentials.ts` returns null/false in DB mode; `external-cli-sync` skips Railway
+- [x] **Credential persistence tests added** — restart/cooldown and OAuth hydration coverage in `src/agents/auth-profiles.store.db.test.ts`
 
 ---
 
-## Phase 6 — Media Cache (In-Memory) — Partially Done
+## Phase 6 — Media Cache (In-Memory) — Done
 
 > Reference: STORAGE.md §6, §13 Phase 6
 
-- [x] **`src/media/store.ts`** — Railway mode: `resolveMediaDir()` returns `/tmp/llamaclaw-media` (ephemeral, fits 2-min TTL); `ensureMediaDir()` skips restrictive `0o700` mode
-- [ ] Full in-memory `Map<key, Buffer>` with per-entry TTL — deferred as sequencing only; `/tmp` bridge remains temporary
+- [x] **`src/media/store.ts`** — Railway mode now stores media in an in-memory `Map<key, Buffer>` with TTL cleanup; no `/tmp` media directory dependency remains
+- [x] **In-memory media access wiring** — `src/web/media.ts`, sandbox staging, and media-understanding attachment paths now resolve `media://...` in-memory media references safely
 
 ---
 
-## Phase 7 — Logging (Stdout Only) — Partially Done
+## Phase 7 — Logging (Stdout Only) — Done
 
 > Reference: STORAGE.md §5, §13 Phase 7
 
-- [x] **`src/logging/logger.ts`** — Railway mode: `buildLogger()` attaches stdout JSON transport only; skips `fs.mkdirSync` + file append transport
-- [ ] Remove rolling file / pruning config — deferred as sequencing only; end state remains stdout-only logging
+- [x] **`src/logging/logger.ts`** — Railway mode resolves to explicit stdout transport (`transport: "stdout"`), ignoring file/max-size settings and skipping rolling file/pruning logic
+- [x] **Logging consumers/tests updated** — `logs.tail` now returns unavailable in stdout-only mode; Railway logger behavior covered with dedicated tests
 
 ---
 
@@ -216,5 +218,5 @@ Verification note: local runtime/integration gateway tests were intentionally no
 | `src/gateway/credentials.ts`          | OAuth token storage                                | 5 ⬜  |
 | `src/agents/auth-profiles/`           | API key pool + cooldown                            | 5 ⬜  |
 | `src/agents/cli-credentials.ts`       | **Delete** — CLI cred forwarding                   | 5 ⬜  |
-| `src/media/store.ts`                  | Media cache                                        | 6 ⬜  |
-| `src/logging/logger.ts`               | Log transport                                      | 7 ⬜  |
+| `src/media/store.ts`                  | Media cache                                        | 6 ✅  |
+| `src/logging/logger.ts`               | Log transport                                      | 7 ✅  |

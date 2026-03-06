@@ -167,8 +167,12 @@ export type SessionMaintenanceConfig = {
 
 export type LoggingConfig = {
   level?: "silent" | "fatal" | "error" | "warn" | "info" | "debug" | "trace";
+  /** Deprecated in Railway mode (DATABASE_URL): file logs are ignored and stdout transport is used. */
   file?: string;
-  /** Maximum size of a single log file in bytes before writes are suppressed. Default: 500 MB. */
+  /**
+   * Maximum size of a single log file in bytes before writes are suppressed. Default: 500 MB.
+   * Deprecated in Railway mode (DATABASE_URL): file logs are ignored and stdout transport is used.
+   */
   maxFileBytes?: number;
   consoleLevel?: "silent" | "fatal" | "error" | "warn" | "info" | "debug" | "trace";
   consoleStyle?: "pretty" | "compact" | "json";

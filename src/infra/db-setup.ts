@@ -10,6 +10,14 @@ export async function ensureDbSchema(): Promise<void> {
     return;
   }
 
+  // Credential encryption relies on pgcrypto (pgp_sym_encrypt/pgp_sym_decrypt).
+  try {
+    await query(`CREATE EXTENSION IF NOT EXISTS pgcrypto`);
+  } catch {
+    // Some managed Postgres plans restrict extension install privileges.
+    // Runtime credential writes will fail with actionable logs if pgcrypto is unavailable.
+  }
+
   // Key-value store for structured config (replaces llamaclaw.json sections)
   await query(`
     CREATE TABLE IF NOT EXISTS config_entries (

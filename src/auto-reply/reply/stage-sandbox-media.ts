@@ -11,7 +11,7 @@ import {
   isInboundPathAllowed,
   resolveIMessageRemoteAttachmentRoots,
 } from "../../media/inbound-path-policy.js";
-import { getMediaDir } from "../../media/store.js";
+import { getMediaDir, isInMemoryMediaPath, lookupInMemoryMediaByPath } from "../../media/store.js";
 import { CONFIG_DIR } from "../../utils.js";
 import type { MsgContext, TemplateContext } from "../templating.js";
 
@@ -50,10 +50,15 @@ export async function stageSandboxMedia(params: {
     return;
   }
 
-  const resolveAbsolutePath = (value: string): string | null => {
+  const resolveSourcePath = (
+    value: string,
+  ): { kind: "absolute"; value: string } | { kind: "in-memory"; value: string } | null => {
     let resolved = value.trim();
     if (!resolved) {
       return null;
+    }
+    if (isInMemoryMediaPath(resolved)) {
+      return { kind: "in-memory", value: resolved };
     }
     if (resolved.startsWith("file://")) {
       try {
@@ -65,7 +70,7 @@ export async function stageSandboxMedia(params: {
     if (!path.isAbsolute(resolved)) {
       return null;
     }
-    return resolved;
+    return { kind: "absolute", value: resolved };
   };
 
   try {
@@ -80,53 +85,72 @@ export async function stageSandboxMedia(params: {
     });
 
     const usedNames = new Set<string>();
-    const staged = new Map<string, string>(); // absolute source -> relative sandbox path
+    const staged = new Map<string, string>(); // source key -> relative sandbox path
 
     for (const raw of rawPaths) {
-      const source = resolveAbsolutePath(raw);
-      if (!source) {
+      const sourceRef = resolveSourcePath(raw);
+      if (!sourceRef) {
         continue;
       }
-      if (staged.has(source)) {
+      if (staged.has(sourceRef.value)) {
         continue;
       }
 
       if (
         ctx.MediaRemoteHost &&
+        sourceRef.kind === "absolute" &&
         !isInboundPathAllowed({
-          filePath: source,
+          filePath: sourceRef.value,
           roots: remoteAttachmentRoots,
         })
       ) {
-        logVerbose(`Blocking remote media staging from disallowed attachment path: ${source}`);
+        logVerbose(
+          `Blocking remote media staging from disallowed attachment path: ${sourceRef.value}`,
+        );
         continue;
       }
 
       // Local paths must be restricted to the media directory.
-      if (!ctx.MediaRemoteHost) {
+      if (!ctx.MediaRemoteHost && sourceRef.kind === "absolute") {
         const mediaDir = getMediaDir();
         if (
           !isInboundPathAllowed({
-            filePath: source,
+            filePath: sourceRef.value,
             roots: [mediaDir],
           })
         ) {
-          logVerbose(`Blocking attempt to stage media from outside media directory: ${source}`);
+          logVerbose(
+            `Blocking attempt to stage media from outside media directory: ${sourceRef.value}`,
+          );
           continue;
         }
         try {
           await assertSandboxPath({
-            filePath: source,
+            filePath: sourceRef.value,
             cwd: mediaDir,
             root: mediaDir,
           });
         } catch {
-          logVerbose(`Blocking attempt to stage media from outside media directory: ${source}`);
+          logVerbose(
+            `Blocking attempt to stage media from outside media directory: ${sourceRef.value}`,
+          );
           continue;
         }
       }
 
-      const baseName = path.basename(source);
+      let sourceBuffer: Buffer | null = null;
+      let baseName = "";
+      if (sourceRef.kind === "in-memory") {
+        const lookup = lookupInMemoryMediaByPath(sourceRef.value);
+        if (lookup.status !== "ok") {
+          continue;
+        }
+        sourceBuffer = lookup.entry.buffer;
+        baseName = path.basename(lookup.entry.id);
+      } else {
+        baseName = path.basename(sourceRef.value);
+      }
+
       if (!baseName) {
         continue;
       }
@@ -140,15 +164,17 @@ export async function stageSandboxMedia(params: {
       usedNames.add(fileName);
 
       const dest = path.join(destDir, fileName);
-      if (ctx.MediaRemoteHost) {
+      if (sourceBuffer) {
+        await fs.writeFile(dest, sourceBuffer);
+      } else if (ctx.MediaRemoteHost) {
         // Always use SCP when remote host is configured - local paths refer to remote machine
-        await scpFile(ctx.MediaRemoteHost, source, dest);
+        await scpFile(ctx.MediaRemoteHost, sourceRef.value, dest);
       } else {
-        await fs.copyFile(source, dest);
+        await fs.copyFile(sourceRef.value, dest);
       }
       // For sandbox use relative path, for remote cache use absolute path
       const stagedPath = sandbox ? path.posix.join("media", "inbound", fileName) : dest;
-      staged.set(source, stagedPath);
+      staged.set(sourceRef.value, stagedPath);
     }
 
     const rewriteIfStaged = (value: string | undefined): string | undefined => {
@@ -156,11 +182,11 @@ export async function stageSandboxMedia(params: {
       if (!raw) {
         return value;
       }
-      const abs = resolveAbsolutePath(raw);
-      if (!abs) {
+      const resolved = resolveSourcePath(raw);
+      if (!resolved) {
         return value;
       }
-      const mapped = staged.get(abs);
+      const mapped = staged.get(resolved.value);
       return mapped ?? value;
     };
 

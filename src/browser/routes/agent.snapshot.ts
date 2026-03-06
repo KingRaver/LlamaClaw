@@ -40,9 +40,10 @@ async function saveBrowserMediaResponse(params: {
     "browser",
     params.maxBytes,
   );
+  const resolvedPath = path.isAbsolute(saved.path) ? path.resolve(saved.path) : saved.path;
   params.res.json({
     ok: true,
-    path: path.resolve(saved.path),
+    path: resolvedPath,
     targetId: params.targetId,
     url: params.url,
   });
@@ -314,6 +315,7 @@ export function registerBrowserAgentSnapshotRoutes(
             DEFAULT_BROWSER_SCREENSHOT_MAX_BYTES,
           );
           const imageType = normalized.contentType?.includes("jpeg") ? "jpeg" : "png";
+          const imagePath = path.isAbsolute(saved.path) ? path.resolve(saved.path) : saved.path;
           return res.json({
             ok: true,
             format,
@@ -322,7 +324,7 @@ export function registerBrowserAgentSnapshotRoutes(
             labels: true,
             labelsCount: labeled.labels,
             labelsSkipped: labeled.skipped,
-            imagePath: path.resolve(saved.path),
+            imagePath,
             imageType,
             ...snap,
           });

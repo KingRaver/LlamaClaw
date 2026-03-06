@@ -17,8 +17,10 @@ export {
   suggestOAuthProfileIdForLegacyDefault,
 } from "./auth-profiles/repair.js";
 export {
+  clearDbAuthProfileStoreSnapshotsForTest,
   clearRuntimeAuthProfileStoreSnapshots,
   ensureAuthProfileStore,
+  initAuthProfileStoreFromDb,
   loadAuthProfileStoreForSecretsRuntime,
   loadAuthProfileStoreForRuntime,
   replaceRuntimeAuthProfileStoreSnapshots,

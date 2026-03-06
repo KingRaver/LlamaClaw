@@ -14,6 +14,7 @@ import {
 } from "../media/image-ops.js";
 import { getDefaultMediaLocalRoots } from "../media/local-roots.js";
 import { detectMime, extensionForMime } from "../media/mime.js";
+import { isInMemoryMediaPath, lookupInMemoryMediaByPath } from "../media/store.js";
 import { resolveUserPath } from "../utils.js";
 
 export type WebMediaResult = {
@@ -244,7 +245,7 @@ async function loadWebMediaInternal(
   } = options;
   // Strip MEDIA: prefix used by agent tools (e.g. TTS) to tag media paths.
   // Be lenient: LLM output may add extra whitespace (e.g. "  MEDIA :  /tmp/x.png").
-  mediaUrl = mediaUrl.replace(/^\s*MEDIA\s*:\s*/i, "");
+  mediaUrl = mediaUrl.replace(/^\s*MEDIA\s*:(?!\/\/)\s*/i, "");
   // Use fileURLToPath for proper handling of file:// URLs (handles file://localhost/path, etc.)
   if (mediaUrl.startsWith("file://")) {
     try {
@@ -320,6 +321,26 @@ async function loadWebMediaInternal(
       fileName: params.fileName,
     };
   };
+
+  if (isInMemoryMediaPath(mediaUrl)) {
+    const lookup = lookupInMemoryMediaByPath(mediaUrl);
+    if (lookup.status !== "ok") {
+      throw new LocalMediaAccessError("not-found", `In-memory media not found: ${mediaUrl}`);
+    }
+    const contentType =
+      lookup.entry.contentType ??
+      (await detectMime({
+        buffer: lookup.entry.buffer,
+        filePath: lookup.entry.id,
+      }));
+    const kind = mediaKindFromMime(contentType);
+    return await clampAndFinalize({
+      buffer: lookup.entry.buffer,
+      contentType,
+      kind,
+      fileName: lookup.entry.id,
+    });
+  }
 
   if (/^https?:\/\//i.test(mediaUrl)) {
     // Enforce a download cap during fetch to avoid unbounded memory usage.

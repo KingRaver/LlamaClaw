@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { OAuthCredentials, OAuthProvider } from "@mariozechner/pi-ai";
+import { isDbAvailable } from "../infra/db.js";
 import { loadJsonFile, saveJsonFile } from "../infra/json-file.js";
 import { createSubsystemLogger } from "../logging/subsystem.js";
 import { resolveUserPath } from "../utils.js";
@@ -27,12 +28,25 @@ let claudeCliCache: CachedValue<ClaudeCliCredential> | null = null;
 let codexCliCache: CachedValue<CodexCliCredential> | null = null;
 let qwenCliCache: CachedValue<QwenCliCredential> | null = null;
 let minimaxCliCache: CachedValue<MiniMaxCliCredential> | null = null;
+let warnedRailwayForwardingDisabled = false;
+
+function isCliCredentialForwardingDisabled(): boolean {
+  if (!isDbAvailable()) {
+    return false;
+  }
+  if (!warnedRailwayForwardingDisabled) {
+    warnedRailwayForwardingDisabled = true;
+    log.info("external CLI credential forwarding is disabled in Railway mode");
+  }
+  return true;
+}
 
 export function resetCliCredentialCachesForTest(): void {
   claudeCliCache = null;
   codexCliCache = null;
   qwenCliCache = null;
   minimaxCliCache = null;
+  warnedRailwayForwardingDisabled = false;
 }
 
 export type ClaudeCliCredential =
@@ -280,6 +294,9 @@ export function readClaudeCliCredentials(options?: {
   homeDir?: string;
   execSync?: ExecSyncFn;
 }): ClaudeCliCredential | null {
+  if (isCliCredentialForwardingDisabled()) {
+    return null;
+  }
   const platform = options?.platform ?? process.platform;
   if (platform === "darwin" && options?.allowKeychainPrompt !== false) {
     const keychainCreds = readClaudeCliKeychainCredentials(options?.execSync);
@@ -308,6 +325,9 @@ export function readClaudeCliCredentialsCached(options?: {
   homeDir?: string;
   execSync?: ExecSyncFn;
 }): ClaudeCliCredential | null {
+  if (isCliCredentialForwardingDisabled()) {
+    return null;
+  }
   const ttlMs = options?.ttlMs ?? 0;
   const now = Date.now();
   const cacheKey = resolveClaudeCliCredentialsPath(options?.homeDir);
@@ -335,6 +355,9 @@ export function writeClaudeCliKeychainCredentials(
   newCredentials: OAuthCredentials,
   options?: { execFileSync?: ExecFileSyncFn },
 ): boolean {
+  if (isCliCredentialForwardingDisabled()) {
+    return false;
+  }
   const execFileSyncImpl = options?.execFileSync ?? execFileSync;
   try {
     const existingResult = execFileSyncImpl(
@@ -391,6 +414,9 @@ export function writeClaudeCliFileCredentials(
   newCredentials: OAuthCredentials,
   options?: ClaudeCliFileOptions,
 ): boolean {
+  if (isCliCredentialForwardingDisabled()) {
+    return false;
+  }
   const credPath = resolveClaudeCliCredentialsPath(options?.homeDir);
 
   if (!fs.existsSync(credPath)) {
@@ -433,6 +459,9 @@ export function writeClaudeCliCredentials(
   newCredentials: OAuthCredentials,
   options?: ClaudeCliWriteOptions,
 ): boolean {
+  if (isCliCredentialForwardingDisabled()) {
+    return false;
+  }
   const platform = options?.platform ?? process.platform;
   const writeKeychain = options?.writeKeychain ?? writeClaudeCliKeychainCredentials;
   const writeFile =
@@ -453,6 +482,9 @@ export function readCodexCliCredentials(options?: {
   platform?: NodeJS.Platform;
   execSync?: ExecSyncFn;
 }): CodexCliCredential | null {
+  if (isCliCredentialForwardingDisabled()) {
+    return null;
+  }
   const keychain = readCodexKeychainCredentials({
     platform: options?.platform,
     execSync: options?.execSync,
@@ -506,6 +538,9 @@ export function readCodexCliCredentialsCached(options?: {
   platform?: NodeJS.Platform;
   execSync?: ExecSyncFn;
 }): CodexCliCredential | null {
+  if (isCliCredentialForwardingDisabled()) {
+    return null;
+  }
   const ttlMs = options?.ttlMs ?? 0;
   const now = Date.now();
   const cacheKey = `${options?.platform ?? process.platform}|${resolveCodexCliAuthPath()}`;
@@ -531,6 +566,9 @@ export function readQwenCliCredentialsCached(options?: {
   ttlMs?: number;
   homeDir?: string;
 }): QwenCliCredential | null {
+  if (isCliCredentialForwardingDisabled()) {
+    return null;
+  }
   const ttlMs = options?.ttlMs ?? 0;
   const now = Date.now();
   const cacheKey = resolveQwenCliCredentialsPath(options?.homeDir);
@@ -553,6 +591,9 @@ export function readMiniMaxCliCredentialsCached(options?: {
   ttlMs?: number;
   homeDir?: string;
 }): MiniMaxCliCredential | null {
+  if (isCliCredentialForwardingDisabled()) {
+    return null;
+  }
   const ttlMs = options?.ttlMs ?? 0;
   const now = Date.now();
   const cacheKey = resolveMiniMaxCliCredentialsPath(options?.homeDir);

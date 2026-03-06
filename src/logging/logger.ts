@@ -34,8 +34,9 @@ type LogObj = { date?: Date } & Record<string, unknown>;
 
 type ResolvedSettings = {
   level: LogLevel;
-  file: string;
-  maxFileBytes: number;
+  transport: "file" | "stdout";
+  file?: string;
+  maxFileBytes?: number;
 };
 export type LoggerResolvedSettings = ResolvedSettings;
 export type LogTransportRecord = Record<string, unknown>;
@@ -78,16 +79,24 @@ function resolveSettings(): ResolvedSettings {
   const fromConfig = normalizeLogLevel(cfg?.level, defaultLevel);
   const envLevel = resolveEnvLogLevelOverride();
   const level = envLevel ?? fromConfig;
+  if (isDbAvailable()) {
+    return { level, transport: "stdout" };
+  }
   const file = cfg?.file ?? defaultRollingPathForToday();
   const maxFileBytes = resolveMaxLogFileBytes(cfg?.maxFileBytes);
-  return { level, file, maxFileBytes };
+  return { level, transport: "file", file, maxFileBytes };
 }
 
 function settingsChanged(a: ResolvedSettings | null, b: ResolvedSettings) {
   if (!a) {
     return true;
   }
-  return a.level !== b.level || a.file !== b.file || a.maxFileBytes !== b.maxFileBytes;
+  return (
+    a.level !== b.level ||
+    a.transport !== b.transport ||
+    a.file !== b.file ||
+    a.maxFileBytes !== b.maxFileBytes
+  );
 }
 
 export function isFileLogLevelEnabled(level: LogLevel): boolean {
@@ -108,8 +117,7 @@ function buildLogger(settings: ResolvedSettings): TsLogger<LogObj> {
     type: "hidden", // no ansi formatting
   });
 
-  // In Railway mode, write structured JSON to stdout only — no file I/O.
-  if (isDbAvailable()) {
+  if (settings.transport === "stdout") {
     logger.attachTransport((logObj: LogObj) => {
       try {
         const time = formatLocalIsoWithOffset(logObj.date ?? new Date());
@@ -125,12 +133,14 @@ function buildLogger(settings: ResolvedSettings): TsLogger<LogObj> {
     return logger;
   }
 
-  fs.mkdirSync(path.dirname(settings.file), { recursive: true });
+  const file = settings.file ?? defaultRollingPathForToday();
+  const maxFileBytes = settings.maxFileBytes ?? DEFAULT_MAX_LOG_FILE_BYTES;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   // Clean up stale rolling logs when using a dated log filename.
-  if (isRollingPath(settings.file)) {
-    pruneOldRollingLogs(path.dirname(settings.file));
+  if (isRollingPath(file)) {
+    pruneOldRollingLogs(path.dirname(file));
   }
-  let currentFileBytes = getCurrentLogFileBytes(settings.file);
+  let currentFileBytes = getCurrentLogFileBytes(file);
   let warnedAboutSizeCap = false;
 
   logger.attachTransport((logObj: LogObj) => {
@@ -140,23 +150,23 @@ function buildLogger(settings: ResolvedSettings): TsLogger<LogObj> {
       const payload = `${line}\n`;
       const payloadBytes = Buffer.byteLength(payload, "utf8");
       const nextBytes = currentFileBytes + payloadBytes;
-      if (nextBytes > settings.maxFileBytes) {
+      if (nextBytes > maxFileBytes) {
         if (!warnedAboutSizeCap) {
           warnedAboutSizeCap = true;
           const warningLine = JSON.stringify({
             time: formatLocalIsoWithOffset(new Date()),
             level: "warn",
             subsystem: "logging",
-            message: `log file size cap reached; suppressing writes file=${settings.file} maxFileBytes=${settings.maxFileBytes}`,
+            message: `log file size cap reached; suppressing writes file=${file} maxFileBytes=${maxFileBytes}`,
           });
-          appendLogLine(settings.file, `${warningLine}\n`);
+          appendLogLine(file, `${warningLine}\n`);
           process.stderr.write(
-            `[openclaw] log file size cap reached; suppressing writes file=${settings.file} maxFileBytes=${settings.maxFileBytes}\n`,
+            `[openclaw] log file size cap reached; suppressing writes file=${file} maxFileBytes=${maxFileBytes}\n`,
           );
         }
         return;
       }
-      if (appendLogLine(settings.file, payload)) {
+      if (appendLogLine(file, payload)) {
         currentFileBytes = nextBytes;
       }
     } catch {
