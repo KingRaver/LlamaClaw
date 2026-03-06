@@ -65,8 +65,14 @@ export function printDaemonStatus(status: DaemonStatus, opts: { json: boolean })
     : warnText(service.notLoadedText);
   defaultRuntime.log(`${label("Service:")} ${accent(service.label)} (${serviceStatus})`);
   try {
-    const logFile = getResolvedLoggerSettings().file;
-    defaultRuntime.log(`${label("File logs:")} ${infoText(shortenHomePath(logFile))}`);
+    const loggerSettings = getResolvedLoggerSettings();
+    if (loggerSettings.transport === "stdout") {
+      defaultRuntime.log(`${label("Logs:")} ${infoText("stdout")}`);
+    } else if (loggerSettings.file) {
+      defaultRuntime.log(
+        `${label("File logs:")} ${infoText(shortenHomePath(loggerSettings.file))}`,
+      );
+    }
   } catch {
     // ignore missing config/log resolution
   }

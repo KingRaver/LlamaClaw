@@ -7,6 +7,7 @@ import { loadJsonFile, saveJsonFile } from "../../infra/json-file.js";
 import { AUTH_STORE_LOCK_OPTIONS, AUTH_STORE_VERSION, log } from "./constants.js";
 import { syncExternalCliCredentials } from "./external-cli-sync.js";
 import { ensureAuthStoreFile, resolveAuthStorePath, resolveLegacyAuthStorePath } from "./paths.js";
+import { loadAllAuthProfileStoresFromDb, persistAuthProfileStoreToDb } from "./store-db.js";
 import type { AuthProfileCredential, AuthProfileStore, ProfileUsageStats } from "./types.js";
 
 type LegacyAuthStore = Record<string, AuthProfileCredential>;
@@ -20,6 +21,8 @@ type LoadAuthProfileStoreOptions = {
 const AUTH_PROFILE_TYPES = new Set<AuthProfileCredential["type"]>(["api_key", "oauth", "token"]);
 
 const runtimeAuthStoreSnapshots = new Map<string, AuthProfileStore>();
+const dbAuthStoreSnapshots = new Map<string, AuthProfileStore>();
+const dbAuthStoreWriteTails = new Map<string, Promise<void>>();
 
 function resolveRuntimeStoreKey(agentDir?: string): string {
   return resolveAuthStorePath(agentDir);
@@ -27,6 +30,53 @@ function resolveRuntimeStoreKey(agentDir?: string): string {
 
 function cloneAuthProfileStore(store: AuthProfileStore): AuthProfileStore {
   return structuredClone(store);
+}
+
+function resolveDbStoreSnapshot(agentDir?: string): AuthProfileStore | null {
+  const mainKey = resolveRuntimeStoreKey(undefined);
+  const requestedKey = resolveRuntimeStoreKey(agentDir);
+  const mainStore = dbAuthStoreSnapshots.get(mainKey);
+  const requestedStore = dbAuthStoreSnapshots.get(requestedKey);
+
+  if (!agentDir || requestedKey === mainKey) {
+    return mainStore ? cloneAuthProfileStore(mainStore) : null;
+  }
+
+  if (requestedStore) {
+    return cloneAuthProfileStore(requestedStore);
+  }
+  return null;
+}
+
+function setDbStoreSnapshot(agentDir: string | undefined, store: AuthProfileStore): void {
+  dbAuthStoreSnapshots.set(resolveRuntimeStoreKey(agentDir), cloneAuthProfileStore(store));
+}
+
+function shouldSyncOAuthTokens(agentDir?: string): boolean {
+  return resolveRuntimeStoreKey(agentDir) === resolveRuntimeStoreKey(undefined);
+}
+
+function queueDbStorePersist(agentDir: string | undefined, store: AuthProfileStore): Promise<void> {
+  const storeKey = resolveRuntimeStoreKey(agentDir);
+  const snapshot = cloneAuthProfileStore(store);
+  const previous = dbAuthStoreWriteTails.get(storeKey) ?? Promise.resolve();
+  const run = previous
+    .catch(() => undefined)
+    .then(async () => {
+      await persistAuthProfileStoreToDb({
+        storeKey,
+        store: snapshot,
+        syncOAuthTokens: shouldSyncOAuthTokens(agentDir),
+      });
+    });
+  let wrapped: Promise<void>;
+  wrapped = run.finally(() => {
+    if (dbAuthStoreWriteTails.get(storeKey) === wrapped) {
+      dbAuthStoreWriteTails.delete(storeKey);
+    }
+  });
+  dbAuthStoreWriteTails.set(storeKey, wrapped);
+  return wrapped;
 }
 
 function resolveRuntimeAuthProfileStore(agentDir?: string): AuthProfileStore | null {
@@ -78,14 +128,36 @@ export function clearRuntimeAuthProfileStoreSnapshots(): void {
   runtimeAuthStoreSnapshots.clear();
 }
 
+export async function initAuthProfileStoreFromDb(): Promise<void> {
+  if (!isDbAvailable()) {
+    return;
+  }
+  const snapshots = await loadAllAuthProfileStoresFromDb({
+    mainStoreKey: resolveRuntimeStoreKey(undefined),
+  });
+  dbAuthStoreSnapshots.clear();
+  for (const [storeKey, store] of snapshots) {
+    dbAuthStoreSnapshots.set(storeKey, cloneAuthProfileStore(store));
+  }
+}
+
+export function clearDbAuthProfileStoreSnapshotsForTest(): void {
+  dbAuthStoreSnapshots.clear();
+  dbAuthStoreWriteTails.clear();
+}
+
 export async function updateAuthProfileStoreWithLock(params: {
   agentDir?: string;
   updater: (store: AuthProfileStore) => boolean;
 }): Promise<AuthProfileStore | null> {
-  // In Railway mode, credentials are env-var based — skip file operations.
+  // In Railway mode, auth profile stores are loaded from cache and persisted to PostgreSQL.
   if (isDbAvailable()) {
     const store = ensureAuthProfileStore(params.agentDir);
-    params.updater(store);
+    const shouldSave = params.updater(store);
+    setDbStoreSnapshot(params.agentDir, store);
+    if (shouldSave) {
+      await queueDbStorePersist(params.agentDir, store);
+    }
     return store;
   }
   const authPath = resolveAuthStorePath(params.agentDir);
@@ -351,6 +423,10 @@ function loadCoercedStore(authPath: string): AuthProfileStore | null {
 }
 
 export function loadAuthProfileStore(): AuthProfileStore {
+  if (isDbAvailable()) {
+    const cached = resolveDbStoreSnapshot(undefined);
+    return cached ?? { version: AUTH_STORE_VERSION, profiles: {} };
+  }
   const authPath = resolveAuthStorePath();
   const asStore = loadCoercedStore(authPath);
   if (asStore) {
@@ -382,10 +458,10 @@ function loadAuthProfileStoreForAgent(
   agentDir?: string,
   options?: LoadAuthProfileStoreOptions,
 ): AuthProfileStore {
-  // In Railway mode, credentials come from env vars via buildRailwayConfig().
-  // There is no local filesystem — return an empty store.
+  // Railway mode reads from cache preloaded from PostgreSQL via initAuthProfileStoreFromDb().
   if (isDbAvailable()) {
-    return { version: AUTH_STORE_VERSION, profiles: {} };
+    const cached = resolveDbStoreSnapshot(agentDir);
+    return cached ?? { version: AUTH_STORE_VERSION, profiles: {} };
   }
   const readOnly = options?.readOnly === true;
   const authPath = resolveAuthStorePath(agentDir);
@@ -494,8 +570,10 @@ export function ensureAuthProfileStore(
 }
 
 export function saveAuthProfileStore(store: AuthProfileStore, agentDir?: string): void {
-  // In Railway mode, credentials are env-var based — no file to write.
+  // Railway mode persists auth profile snapshots into PostgreSQL.
   if (isDbAvailable()) {
+    setDbStoreSnapshot(agentDir, store);
+    void queueDbStorePersist(agentDir, store);
     return;
   }
   const authPath = resolveAuthStorePath(agentDir);

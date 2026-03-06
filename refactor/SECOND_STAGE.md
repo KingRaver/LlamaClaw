@@ -8,8 +8,8 @@
 | Phase 2 — Railway-Only Config and Path Semantics            | ✅ Completed   | Railway path/config guardrails implemented + tests added                                         |
 | Phase 3 — Session Store and Transcript PostgreSQL Migration | ✅ Completed   | DB transcript append/read/compact/delete wired; startup cache init wired; static tests passed    |
 | Phase 4 — Vector Memory PostgreSQL Migration                | ✅ Completed   | Railway memory manager now uses PostgreSQL (`chunks_vec`/`chunks_fts`/`memory_files`) + pg tests |
-| Phase 5 — Credentials PostgreSQL Migration                  | ⏳ In progress | Schema groundwork exists; encrypted DB read/write migration incomplete                           |
-| Phase 6 — Media and Logging Cloud End-State                 | ⏳ In progress | Partial cloud behavior exists; final in-memory media + stdout-only logging not fully complete    |
+| Phase 5 — Credentials PostgreSQL Migration                  | ✅ Completed   | Encrypted `auth_profiles`/`oauth_tokens` DB read-write wired + Railway credential tests added    |
+| Phase 6 — Media and Logging Cloud End-State                 | ✅ Completed   | Railway media uses in-memory TTL cache + Railway logging is stdout-only with dedicated tests     |
 | Phase 7 — Remove Local-Only Runtime Surface                 | ⏳ In progress | Some guards exist; full local-runtime surface removal incomplete                                 |
 | Phase 8 — Cloud Ops Validation (Manual)                     | ⬜ Not started | Requires Railway deployment validation                                                           |
 | Phase 9 — NoDramaLlama Contract Validation                  | ⬜ Not started | Requires deployed runtime validation                                                             |
@@ -62,24 +62,24 @@ Verification note: local runtime/integration gateway tests were intentionally no
 
 ## Phase 5 — Credentials PostgreSQL Migration (P1)
 
-- [ ] Implement encrypted read/write for `oauth_tokens`.
-- [ ] Implement encrypted read/write for `auth_profiles`.
-- [ ] Refactor Railway branch in `src/agents/auth-profiles/store.ts` to load and persist DB-backed state.
-- [ ] Refactor `src/gateway/credentials.ts` to prefer cloud-safe env/DB credential model in Railway mode.
-- [ ] Remove Railway runtime path that depends on local CLI credential forwarding.
-- [ ] Remove or hard-disable `src/agents/cli-credentials.ts` for Railway mode.
-- [ ] Add credential migration tests (rotation/cooldown persistence across restart).
+- [x] Implement encrypted read/write for `oauth_tokens`.
+- [x] Implement encrypted read/write for `auth_profiles`.
+- [x] Refactor Railway branch in `src/agents/auth-profiles/store.ts` to load and persist DB-backed state.
+- [x] Refactor `src/gateway/credentials.ts` to prefer cloud-safe env/DB credential model in Railway mode.
+- [x] Remove Railway runtime path that depends on local CLI credential forwarding.
+- [x] Remove or hard-disable `src/agents/cli-credentials.ts` for Railway mode.
+- [x] Add credential migration tests (rotation/cooldown persistence across restart).
 
 ## Phase 6 — Media and Logging Cloud End-State (P1/P2)
 
-- [ ] Replace Railway media file cache with in-memory `Map<key, Buffer>` + TTL cleanup.
-- [ ] Remove Railway media path dependence on `/tmp` file persistence semantics.
-- [ ] Remove Railway media file permission/disk-mode logic.
-- [ ] Move Railway logging to stdout-only structured transport.
-- [ ] Remove active Railway dependence on rolling log file behavior.
-- [ ] Remove or deprecate file-oriented logging config fields that are not supported for Railway runtime.
-- [ ] Add tests for in-memory media TTL eviction.
-- [ ] Add tests for stdout-only Railway logging behavior.
+- [x] Replace Railway media file cache with in-memory `Map<key, Buffer>` + TTL cleanup.
+- [x] Remove Railway media path dependence on `/tmp` file persistence semantics.
+- [x] Remove Railway media file permission/disk-mode logic.
+- [x] Move Railway logging to stdout-only structured transport.
+- [x] Remove active Railway dependence on rolling log file behavior.
+- [x] Remove or deprecate file-oriented logging config fields that are not supported for Railway runtime.
+- [x] Add tests for in-memory media TTL eviction.
+- [x] Add tests for stdout-only Railway logging behavior.
 
 ## Phase 7 — Remove Local-Only Runtime Surface (P2)
 

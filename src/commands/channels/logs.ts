@@ -84,7 +84,18 @@ export async function channelsLogsCommand(
       ? Math.floor(limitRaw)
       : DEFAULT_LIMIT;
 
-  const file = getResolvedLoggerSettings().file;
+  const settings = getResolvedLoggerSettings();
+  if (settings.transport === "stdout") {
+    if (opts.json) {
+      runtime.log(JSON.stringify({ transport: "stdout", channel, lines: [] }, null, 2));
+      return;
+    }
+    runtime.log(theme.info("Log transport: stdout"));
+    runtime.log(theme.muted("Channel log tailing is unavailable in stdout-only runtime mode."));
+    return;
+  }
+
+  const file = settings.file ?? "";
   const rawLines = await readTailLines(file, limit * 4);
   const parsed = rawLines
     .map(parseLogLine)

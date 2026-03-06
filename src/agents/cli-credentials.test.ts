@@ -66,6 +66,7 @@ describe("cli credentials", () => {
     execSyncMock.mockClear().mockImplementation(() => undefined);
     execFileSyncMock.mockClear().mockImplementation(() => undefined);
     delete process.env.CODEX_HOME;
+    delete process.env.DATABASE_URL;
     resetCliCredentialCachesForTest();
   });
 
@@ -252,6 +253,20 @@ describe("cli credentials", () => {
       refresh: "keychain-refresh",
       provider: "openai-codex",
     });
+  });
+
+  it("returns null in Railway mode and skips local CLI credential probes", async () => {
+    process.env.DATABASE_URL = "postgresql://railway.internal/openclaw";
+    execSyncMock.mockImplementation(() => {
+      throw new Error("should not be called");
+    });
+
+    const claude = await readCachedClaudeCliCredentials(true);
+    const codex = readCodexCliCredentials({ platform: "darwin", execSync: execSyncMock });
+
+    expect(claude).toBeNull();
+    expect(codex).toBeNull();
+    expect(execSyncMock).not.toHaveBeenCalled();
   });
 
   it("falls back to Codex auth.json when keychain is unavailable", async () => {

@@ -46,6 +46,7 @@ describe("LLAMACLAW_LOG_LEVEL", () => {
 
     expect(getResolvedLoggerSettings()).toEqual({
       level: "debug",
+      transport: "file",
       file: testLogPath,
       maxFileBytes: defaultMaxFileBytes,
     });

@@ -159,7 +159,19 @@ export const logsHandlers: GatewayRequestHandlers = {
     }
 
     const p = params as { cursor?: number; limit?: number; maxBytes?: number };
-    const configuredFile = getResolvedLoggerSettings().file;
+    const settings = getResolvedLoggerSettings();
+    if (settings.transport === "stdout") {
+      respond(
+        false,
+        undefined,
+        errorShape(
+          ErrorCodes.UNAVAILABLE,
+          "logs.tail unavailable: gateway is configured for stdout-only logging transport",
+        ),
+      );
+      return;
+    }
+    const configuredFile = settings.file ?? "";
     try {
       const file = await resolveLogFile(configuredFile);
       const result = await readLogSlice({

@@ -29,7 +29,12 @@ export function logGatewayStartup(params: {
     params.bindHosts && params.bindHosts.length > 0 ? params.bindHosts : [params.bindHost];
   const listenEndpoints = hosts.map((host) => `${scheme}://${formatHost(host)}:${params.port}`);
   params.log.info(`listening on ${listenEndpoints.join(", ")} (PID ${process.pid})`);
-  params.log.info(`log file: ${getResolvedLoggerSettings().file}`);
+  const loggerSettings = getResolvedLoggerSettings();
+  if (loggerSettings.transport === "stdout") {
+    params.log.info("log transport: stdout");
+  } else if (loggerSettings.file) {
+    params.log.info(`log file: ${loggerSettings.file}`);
+  }
   if (params.isNixMode) {
     params.log.info("gateway: running in Nix mode (config managed externally)");
   }

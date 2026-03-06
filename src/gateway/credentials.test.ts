@@ -78,6 +78,30 @@ describe("resolveGatewayCredentialsFromConfig", () => {
     expect(resolved).toEqual({});
   });
 
+  it("uses Railway env-first credentials without legacy env fallback", () => {
+    const resolved = resolveGatewayCredentialsFromConfig({
+      cfg: cfg({
+        gateway: {
+          mode: "remote",
+          remote: { token: "db-remote-token", password: "db-remote-password" },
+          auth: { token: "db-local-token", password: "db-local-password" },
+        },
+      }),
+      env: {
+        DATABASE_URL: "postgresql://railway.internal/openclaw",
+        LLAMACLAW_GATEWAY_TOKEN: "railway-env-token",
+        LLAMACLAW_GATEWAY_PASSWORD: "railway-env-password",
+        CLAWDBOT_GATEWAY_TOKEN: "legacy-token",
+        CLAWDBOT_GATEWAY_PASSWORD: "legacy-password",
+      } as NodeJS.ProcessEnv,
+    });
+
+    expect(resolved).toEqual({
+      token: "railway-env-token",
+      password: "railway-env-password",
+    });
+  });
+
   it("uses local-mode environment values before local config", () => {
     const resolved = resolveGatewayCredentialsFor({
       mode: "local",

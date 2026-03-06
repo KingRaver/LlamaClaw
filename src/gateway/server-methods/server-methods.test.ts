@@ -776,4 +776,36 @@ describe("logs.tail", () => {
 
     await fsPromises.rm(tempDir, { recursive: true, force: true });
   });
+
+  it("returns unavailable in stdout-only logging mode", async () => {
+    const previousDbUrl = process.env.DATABASE_URL;
+    process.env.DATABASE_URL = "postgres://railway.example/openclaw";
+    setLoggerOverride({ level: "info", file: "/tmp/ignored.log" });
+
+    try {
+      const respond = vi.fn();
+      await logsHandlers["logs.tail"]({
+        params: {},
+        respond,
+        context: {} as unknown as Parameters<(typeof logsHandlers)["logs.tail"]>[0]["context"],
+        client: null,
+        req: { id: "req-stdout", type: "req", method: "logs.tail" },
+        isWebchatConnect: logsNoop,
+      });
+
+      expect(respond).toHaveBeenCalledWith(
+        false,
+        undefined,
+        expect.objectContaining({
+          message: expect.stringContaining("stdout-only"),
+        }),
+      );
+    } finally {
+      if (previousDbUrl === undefined) {
+        delete process.env.DATABASE_URL;
+      } else {
+        process.env.DATABASE_URL = previousDbUrl;
+      }
+    }
+  });
 });

@@ -1,4 +1,5 @@
 import type { OpenClawConfig } from "../config/config.js";
+import { isRailwayMode } from "../config/paths.js";
 
 export type ExplicitGatewayAuth = {
   token?: string;
@@ -114,6 +115,20 @@ export function resolveGatewayCredentialsFromConfig(params: {
   }
   if (trimToUndefined(params.urlOverride)) {
     return {};
+  }
+
+  if (isRailwayMode(env)) {
+    const remote = params.cfg.gateway?.remote;
+    return resolveGatewayCredentialsFromValues({
+      configToken:
+        trimToUndefined(remote?.token) ?? trimToUndefined(params.cfg.gateway?.auth?.token),
+      configPassword:
+        trimToUndefined(remote?.password) ?? trimToUndefined(params.cfg.gateway?.auth?.password),
+      env,
+      includeLegacyEnv: false,
+      tokenPrecedence: "env-first",
+      passwordPrecedence: "env-first",
+    });
   }
 
   const mode: GatewayCredentialMode =

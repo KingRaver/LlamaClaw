@@ -2,6 +2,23 @@
 
 ---
 
+## LlamaClaw — Phase 6 Media In-Memory Cache + Railway Stdout Logging
+
+### Changes
+
+- Railway/Media: replace the Railway media disk cache with an in-memory `Map` cache keyed by media IDs, with TTL-based eviction and no `/tmp/llamaclaw-media` dependency.
+- Railway/Media serving: `/media/:id` now reads directly from in-memory cache in Railway mode and preserves TTL expiry semantics (`410 expired`).
+- Railway/Media path compatibility: add `media://...` in-memory media path support in `loadWebMedia`, sandbox media staging, and media-understanding attachment resolution.
+- Railway/Logging: resolve logger settings to explicit stdout-only transport in Railway mode, removing active rolling-file/pruning behavior from Railway runtime flow.
+
+### Fixes
+
+- Gateway/API logs tail: `logs.tail` now returns an explicit unavailable error in stdout-only Railway mode instead of implicitly depending on a local log file path.
+- Config/docs: `logging.file`/`logging.maxFileBytes` are now documented as deprecated/ignored for Railway runtime (DATABASE_URL) where stdout transport is enforced.
+- Browser snapshot media paths: avoid forcing `path.resolve(...)` on non-filesystem media paths so Railway `media://...` paths are returned correctly.
+
+---
+
 ## LlamaClaw — Phase 4 Vector Memory PostgreSQL Completion
 
 ### Changes

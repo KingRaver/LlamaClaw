@@ -126,23 +126,29 @@ export function renderRuntimeHints(
     return [];
   }
   const hints: string[] = [];
-  const fileLog = (() => {
+  const loggerSettings = (() => {
     try {
-      return getResolvedLoggerSettings().file;
+      return getResolvedLoggerSettings();
     } catch {
       return null;
     }
   })();
+  const fileLog = loggerSettings?.transport === "file" ? loggerSettings.file : null;
+  const stdoutOnly = loggerSettings?.transport === "stdout";
   if (runtime.missingUnit) {
     hints.push(`Service not installed. Run: ${formatCliCommand("openclaw gateway install", env)}`);
     if (fileLog) {
       hints.push(`File logs: ${fileLog}`);
+    } else if (stdoutOnly) {
+      hints.push("Logs: stdout");
     }
     return hints;
   }
   if (runtime.status === "stopped") {
     if (fileLog) {
       hints.push(`File logs: ${fileLog}`);
+    } else if (stdoutOnly) {
+      hints.push("Logs: stdout");
     }
     if (process.platform === "darwin") {
       const logs = resolveGatewayLogPaths(env);

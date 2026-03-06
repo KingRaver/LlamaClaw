@@ -13,6 +13,7 @@ import {
 } from "../media/inbound-path-policy.js";
 import { getDefaultMediaLocalRoots } from "../media/local-roots.js";
 import { detectMime, getFileExtension, isAudioFileName, kindFromMime } from "../media/mime.js";
+import { isInMemoryMediaPath, lookupInMemoryMediaByPath } from "../media/store.js";
 import { buildRandomTempFilePath } from "../plugin-sdk/temp-path.js";
 import { MediaUnderstandingSkipError } from "./errors.js";
 import { fetchWithTimeout } from "./providers/shared.js";
@@ -255,6 +256,36 @@ export class MediaAttachmentCache {
       };
     }
 
+    if (entry.resolvedPath && isInMemoryMediaPath(entry.resolvedPath)) {
+      const lookup = lookupInMemoryMediaByPath(entry.resolvedPath);
+      if (lookup.status === "ok") {
+        const buffer = lookup.entry.buffer;
+        if (buffer.length > params.maxBytes) {
+          throw new MediaUnderstandingSkipError(
+            "maxBytes",
+            `Attachment ${params.attachmentIndex + 1} exceeds maxBytes ${params.maxBytes}`,
+          );
+        }
+        entry.buffer = buffer;
+        entry.bufferMime =
+          entry.bufferMime ??
+          lookup.entry.contentType ??
+          entry.attachment.mime ??
+          (await detectMime({
+            buffer,
+            filePath: lookup.entry.id,
+          }));
+        entry.bufferFileName = lookup.entry.id || `media-${params.attachmentIndex + 1}`;
+        return {
+          buffer,
+          mime: entry.bufferMime,
+          fileName: entry.bufferFileName,
+          size: buffer.length,
+        };
+      }
+      entry.resolvedPath = undefined;
+    }
+
     if (entry.resolvedPath) {
       const size = await this.ensureLocalStat(entry);
       if (entry.resolvedPath) {
@@ -334,7 +365,7 @@ export class MediaAttachmentCache {
     timeoutMs: number;
   }): Promise<MediaPathResult> {
     const entry = await this.ensureEntry(params.attachmentIndex);
-    if (entry.resolvedPath) {
+    if (entry.resolvedPath && !isInMemoryMediaPath(entry.resolvedPath)) {
       if (params.maxBytes) {
         const size = await this.ensureLocalStat(entry);
         if (entry.resolvedPath) {
@@ -414,6 +445,9 @@ export class MediaAttachmentCache {
     const rawPath = normalizeAttachmentPath(attachment.path);
     if (!rawPath) {
       return undefined;
+    }
+    if (isInMemoryMediaPath(rawPath)) {
+      return rawPath;
     }
     return path.isAbsolute(rawPath) ? rawPath : path.resolve(rawPath);
   }

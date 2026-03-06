@@ -2,10 +2,11 @@ import fs from "node:fs/promises";
 import type { Server } from "node:http";
 import express, { type Express } from "express";
 import { danger } from "../globals.js";
+import { isDbAvailable } from "../infra/db.js";
 import { SafeOpenError, readFileWithinRoot } from "../infra/fs-safe.js";
 import { defaultRuntime, type RuntimeEnv } from "../runtime.js";
 import { detectMime } from "./mime.js";
-import { cleanOldMedia, getMediaDir, MEDIA_MAX_BYTES } from "./store.js";
+import { cleanOldMedia, getMediaDir, lookupInMemoryMediaById, MEDIA_MAX_BYTES } from "./store.js";
 
 const DEFAULT_TTL_MS = 2 * 60 * 1000;
 const MAX_MEDIA_ID_CHARS = 200;
@@ -30,12 +31,32 @@ export function attachMediaRoutes(
   ttlMs = DEFAULT_TTL_MS,
   _runtime: RuntimeEnv = defaultRuntime,
 ) {
-  const mediaDir = getMediaDir();
+  const railwayMode = isDbAvailable();
+  const mediaDir = railwayMode ? null : getMediaDir();
 
   app.get("/media/:id", async (req, res) => {
     const id = req.params.id;
     if (!isValidMediaId(id)) {
       res.status(400).send("invalid path");
+      return;
+    }
+    if (railwayMode) {
+      const lookup = lookupInMemoryMediaById(id, ttlMs);
+      if (lookup.status === "expired") {
+        res.status(410).send("expired");
+        return;
+      }
+      if (lookup.status === "missing") {
+        res.status(404).send("not found");
+        return;
+      }
+      const mime =
+        lookup.entry.contentType ??
+        (await detectMime({ buffer: lookup.entry.buffer, filePath: id }));
+      if (mime) {
+        res.type(mime);
+      }
+      res.send(lookup.entry.buffer);
       return;
     }
     try {
@@ -44,7 +65,7 @@ export function attachMediaRoutes(
         realPath,
         stat,
       } = await readFileWithinRoot({
-        rootDir: mediaDir,
+        rootDir: mediaDir ?? "",
         relativePath: id,
         maxBytes: MAX_MEDIA_BYTES,
       });
