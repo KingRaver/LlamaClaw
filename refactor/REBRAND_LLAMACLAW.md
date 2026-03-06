@@ -117,6 +117,8 @@ Legend: ✅ complete · ⬜ pending · 🔒 deferred (requires coordination — 
 
 ### Config State Dir & Env Vars (requires migration in source)
 
+Compatibility fallbacks listed in this section are legacy-name readers only. They are not deployment-mode fallbacks and do not imply local runtime support.
+
 - [x] `~/.openclaw/` state dir → `~/.llamaclaw/` — `src/config/paths.ts`: NEW_STATE_DIRNAME=`.llamaclaw`, `.openclaw` added to LEGACY_STATE_DIRNAMES; migration: new dir checked first, falls back to existing legacy dir
 - [x] `openclaw.json` config filename → `llamaclaw.json` — CONFIG_FILENAME=`llamaclaw.json`, `openclaw.json` added to LEGACY_CONFIG_FILENAMES; all legacy filenames remain readable
 - [x] `OPENCLAW_*` env var prefix → `LLAMACLAW_*` throughout `src/` — bulk rename of 375+ files; critical paths (`paths.ts`, `home-dir.ts`, `gateway/credentials.ts`, `utils.ts`, etc.) use `LLAMACLAW_X || OPENCLAW_X || CLAWDBOT_X` fallback chain

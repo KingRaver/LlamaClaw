@@ -5,10 +5,10 @@
 > **Railway services**:
 >
 > - `llamaclaw` — gateway service (this codebase)
-> - `NoDramaLlama` — local LLM service with two models stored on a Railway volume; the primary inference endpoint, used to avoid external API credits
+> - `NoDramaLlama` — Railway-hosted internal LLM service with two models stored on a Railway volume; the primary inference endpoint
 > - `PostgreSQL` — shared database
 >
-> External LLM API keys (Anthropic, OpenAI, Gemini, etc.) are retained as optional fallbacks for models not available on NoDramaLlama.
+> External LLM API keys (Anthropic, OpenAI, Gemini, etc.) are emergency-only and not part of the baseline runtime path.
 
 ---
 
@@ -37,9 +37,10 @@ The source code currently defaults to a local filesystem layout. On Railway, any
 /tmp/llamaclaw-{uid}/           # → Remove (Railway handles process lifecycle)
 ```
 
-**Path env vars to remove** (`src/config/paths.ts`):
+**Path env vars policy** (`src/config/paths.ts`):
 
-- `LLAMACLAW_STATE_DIR`, `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR` — all filesystem-based; remove entirely, not applicable on Railway
+- Keep `LLAMACLAW_STATE_DIR` for Railway volume-backed WhatsApp session persistence.
+- Remove `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR` (local filesystem-only semantics).
 
 ---
 
@@ -188,7 +189,7 @@ The source code can read credentials from local CLI tools:
 1. Explicit auth parameter
 2. `LLAMACLAW_GATEWAY_TOKEN` env var
 3. Config `gateway.auth.token`
-4. Remote fallback
+4. Legacy remote fallback (to remove in cloud-only cleanup)
 
 **Target**: Use `LLAMACLAW_GATEWAY_TOKEN` Railway env var. Remove the config-file fallback path.
 
@@ -267,9 +268,9 @@ The LLM service (separate Railway service) communicates over HTTP and does not s
 | ------------------ | --------------------------------------------------------------------------------------------- |
 | `NODRAMALLAMA_URL` | Primary inference endpoint — `http://nodramallama.railway.internal` (Railway private network) |
 
-### External LLM API Keys (Optional Fallbacks)
+### External LLM API Keys (Emergency Use Only)
 
-Only needed for models not available on NoDramaLlama. Keep configured but not required for normal operation.
+Not part of the baseline Railway runtime path. Keep unset unless a maintainer explicitly enables a temporary emergency path.
 
 | Variable                                   | Purpose                                  |
 | ------------------------------------------ | ---------------------------------------- |
@@ -295,9 +296,10 @@ Only needed for models not available on NoDramaLlama. Keep configured but not re
 
 ### Remove Entirely (local-only, not applicable on Railway)
 
+`LLAMACLAW_STATE_DIR` is intentionally excluded from this list because Railway WhatsApp auth persistence depends on it.
+
 | Variable                   | Reason                                  |
 | -------------------------- | --------------------------------------- |
-| `LLAMACLAW_STATE_DIR`      | No filesystem state                     |
 | `LLAMACLAW_CONFIG_PATH`    | No config file                          |
 | `LLAMACLAW_HOME`           | No home dir                             |
 | `LLAMACLAW_OAUTH_DIR`      | No credential files                     |

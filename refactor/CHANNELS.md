@@ -1,6 +1,8 @@
 # Channel Architecture — Cloud Migration Reference
 
 > **Context**: LlamaClaw was designed local-first (macOS/Pi gateway). This document maps every channel's auth model, state requirements, and cloud-readiness so we can design a configurable channel setup UI for the Vercel + Railway deployment.
+>
+> Policy alignment: local runtime parity is not a goal in this fork. Treat all channel runtime guidance here as Railway/Vercel-only unless explicitly marked as legacy context.
 
 ---
 
@@ -210,8 +212,8 @@ Bot token → Discord.js/raw Gateway WebSocket
 ### Auth
 
 - **QR pairing** — user scans QR code with WhatsApp mobile app
-- Credentials stored locally in `~/.llamaclaw/sessions/<agent>/` as Baileys auth state files
-- Multiple accounts: each account has its own session directory
+- Credentials stored in Railway volume-backed state at `$LLAMACLAW_STATE_DIR/credentials/whatsapp/default` as Baileys auth state files
+- Account-specific auth state should stay under the Railway state directory (not `~/.llamaclaw/sessions/...`)
 
 ### Initialization flow
 
@@ -229,17 +231,17 @@ Baileys makeWASocket()
 - **HIGH** — Baileys session files must persist across restarts
   - Auth state: multi-file store (`creds.json` + signal keys)
   - Loss of state = need to re-pair QR code
-  - Files stored at `~/.llamaclaw/sessions/{agentId}/{accountId}/`
+  - Current Railway default path: `$LLAMACLAW_STATE_DIR/credentials/whatsapp/default`
 
 ### Cloud migration
 
-- Session files must move to persistent storage (Railway Volume or S3)
+- Session files must persist on Railway Volume (baseline path via `LLAMACLAW_STATE_DIR`)
 - QR pairing flow requires UI integration:
   - Backend emits QR code as base64/SVG
   - Frontend displays it for user to scan
   - On pair success, credentials saved; user never needs to re-pair unless logged out
 - **UI config fields**: Account phone number (display), "Connect WhatsApp" button (triggers QR flow), connection status, session persistence indicator
-- **Railway**: Use a mounted Volume (`/data/sessions`) for Baileys state; map via `LLAMACLAW_STATE_DIR`
+- **Railway**: Use a mounted Volume (`/data/llamaclaw`) for Baileys state; map via `LLAMACLAW_STATE_DIR=/data/llamaclaw`
 
 ---
 
@@ -418,8 +420,9 @@ GET  /api/channels              → list all channels + status
 POST /api/channels/:id/validate → validate credentials without saving
 POST /api/channels/:id/config   → save channel config + restart channel
 GET  /api/channels/:id/status   → live health probe
-POST /api/channels/whatsapp/qr  → trigger QR pairing flow (returns QR as base64)
-GET  /api/channels/whatsapp/status → poll pairing status
+POST /api/channels/whatsapp/connect   → start QR pairing flow
+GET  /api/channels/whatsapp/qr-stream → SSE stream of `qr`, `paired`, `error` events
+POST /api/channels/whatsapp/disconnect → unlink and clear auth state
 ```
 
 ### Config Storage for Cloud
@@ -470,7 +473,7 @@ Sensitive fields (tokens, passwords) should be encrypted at rest (column-level o
 | `src/telegram/bot.ts`                       | Telegram bot factory + handler registration |
 | `src/slack/`                                | Slack Socket Mode client                    |
 | `src/discord/monitor.ts`                    | Discord inbound events                      |
-| `src/web/inbound.ts`                        | WhatsApp Baileys client + QR flow           |
+| `src/web/inbound/monitor.ts`                | WhatsApp inbound monitor                    |
 | `extensions/msteams/src/`                   | Teams Bot Framework adapter                 |
 | `src/gateway/server.impl.ts`                | Gateway WebSocket server; channel lifecycle |
 | `src/gateway/channel-health-monitor.ts`     | Channel health tracking                     |

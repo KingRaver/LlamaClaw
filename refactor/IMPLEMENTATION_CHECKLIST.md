@@ -4,6 +4,8 @@
 > Audited against actual source code. Use this as the single source of truth.
 >
 > Legend: ✅ Confirmed in code | ⬜ Not started | 🔧 Partial / needs completion
+>
+> Policy alignment: this checklist follows `NEVER_LOCAL.md` (cloud-only runtime; no local runtime preservation goals).
 
 ---
 
@@ -124,7 +126,7 @@ These items are verified against the actual source files — not just checked in
 
 - [x] **Create pgvector tables** in `ensureDbSchema()`: `chunks_vec`, `embedding_cache` (guarded by `CREATE EXTENSION IF NOT EXISTS vector`)
 - [x] **`src/memory/manager-sync-ops.ts` — `ensureWatcher()`** — Railway mode: skip chokidar file watching
-- [ ] **Full SQLite → pgvector migration** — deferred; SQLite works on Railway Volume (`LLAMACLAW_STATE_DIR=/data/llamaclaw`)
+- [ ] **Full SQLite → pgvector migration** — deferred as sequencing only; SQLite-on-volume is temporary and not the target end state
 
 ---
 
@@ -145,7 +147,7 @@ These items are verified against the actual source files — not just checked in
 > Reference: STORAGE.md §6, §13 Phase 5
 
 - [x] **`src/media/store.ts`** — Railway mode: `resolveMediaDir()` returns `/tmp/llamaclaw-media` (ephemeral, fits 2-min TTL); `ensureMediaDir()` skips restrictive `0o700` mode
-- [ ] Full in-memory `Map<key, Buffer>` with per-entry TTL — deferred; `/tmp` approach is sufficient for 2-min TTL
+- [ ] Full in-memory `Map<key, Buffer>` with per-entry TTL — deferred as sequencing only; `/tmp` bridge remains temporary
 
 ---
 
@@ -154,7 +156,7 @@ These items are verified against the actual source files — not just checked in
 > Reference: STORAGE.md §5, §13 Phase 6
 
 - [x] **`src/logging/logger.ts`** — Railway mode: `buildLogger()` attaches stdout JSON transport only; skips `fs.mkdirSync` + file append transport
-- [ ] Remove rolling file / pruning config — deferred; local users still need file logging
+- [ ] Remove rolling file / pruning config — deferred as sequencing only; end state remains stdout-only logging
 
 ---
 
@@ -164,7 +166,7 @@ These items are verified against the actual source files — not just checked in
 
 - [x] **mDNS / Bonjour** — `isDisabledByEnv()` in `src/infra/bonjour.ts` returns true in Railway mode (`isDbAvailable()`)
 - [x] **Gateway lock** — `acquireGatewayLock()` returns null in Railway mode (Phase 1.1)
-- [ ] Remove launchd / systemd code — deferred; local users need daemon management
+- [ ] Remove launchd / systemd code — deferred as sequencing only; local daemon management is not part of target architecture
 - [ ] Remove `LLAMACLAW_LAUNCHD_LABEL`, `LLAMACLAW_SYSTEMD_UNIT` env var handling — deferred
 
 ---
