@@ -18,7 +18,7 @@ export function renderWhatsAppCard(params: {
     !props.whatsappBusy &&
     !props.whatsappHttpSseActive &&
     !props.whatsappQrDataUrl &&
-    !props.whatsappLoginConnected;
+    !props.whatsappConnected;
 
   return html`
     <div class="card">
@@ -108,7 +108,7 @@ export function renderWhatsAppCard(params: {
       }
 
       ${
-        props.whatsappLoginConnected
+        props.whatsappConnected
           ? html`<div class="callout" style="margin-top: 12px; color: var(--color-success, green);">
             ${props.whatsappMessage ?? "Connected"}
             <button

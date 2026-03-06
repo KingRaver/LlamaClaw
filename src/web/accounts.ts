@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createAccountListHelpers } from "../channels/plugins/account-helpers.js";
 import type { OpenClawConfig } from "../config/config.js";
-import { resolveOAuthDir } from "../config/paths.js";
+import { resolveCredentialsDir } from "../config/paths.js";
 import type { DmPolicy, GroupPolicy, WhatsAppAccountConfig } from "../config/types.js";
 import { resolveAccountEntry } from "../routing/account-lookup.js";
 import { DEFAULT_ACCOUNT_ID, normalizeAccountId } from "../routing/session-key.js";
@@ -37,7 +37,7 @@ export const listWhatsAppAccountIds = listAccountIds;
 export const resolveDefaultWhatsAppAccountId = resolveDefaultAccountId;
 
 export function listWhatsAppAuthDirs(cfg: OpenClawConfig): string[] {
-  const oauthDir = resolveOAuthDir();
+  const oauthDir = resolveCredentialsDir();
   const whatsappDir = path.join(oauthDir, "whatsapp");
   const authDirs = new Set<string>([oauthDir, path.join(whatsappDir, DEFAULT_ACCOUNT_ID)]);
 
@@ -73,12 +73,12 @@ function resolveAccountConfig(
 }
 
 function resolveDefaultAuthDir(accountId: string): string {
-  return path.join(resolveOAuthDir(), "whatsapp", normalizeAccountId(accountId));
+  return path.join(resolveCredentialsDir(), "whatsapp", normalizeAccountId(accountId));
 }
 
 function resolveLegacyAuthDir(): string {
   // Legacy Baileys creds lived in the same directory as OAuth tokens.
-  return resolveOAuthDir();
+  return resolveCredentialsDir();
 }
 
 function legacyAuthExists(authDir: string): boolean {

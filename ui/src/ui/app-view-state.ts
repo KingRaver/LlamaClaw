@@ -119,8 +119,10 @@ export type AppViewState = {
   whatsappBusy: boolean;
   whatsappHttpSseActive: boolean;
   whatsappHttpSseError: string | null;
+  whatsappHttpAbortController: AbortController | null;
   telegramValidating: boolean;
   telegramValidateResult: { ok: boolean; username?: string; error?: string } | null;
+  httpAuthHeader: string | null;
   nostrProfileFormState: NostrProfileFormState | null;
   nostrProfileAccountId: string | null;
   configFormDirty: boolean;

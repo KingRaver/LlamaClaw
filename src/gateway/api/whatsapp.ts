@@ -137,7 +137,13 @@ async function handleConnect(res: ServerResponse): Promise<void> {
 
       // Wait until aborted (e.g. a new connect request or disconnect call)
       await new Promise<void>((resolve) => {
-        abortController.signal.addEventListener("abort", resolve, { once: true });
+        abortController.signal.addEventListener(
+          "abort",
+          () => {
+            resolve();
+          },
+          { once: true },
+        );
       });
 
       if (!sock.ws.isClosed) {
