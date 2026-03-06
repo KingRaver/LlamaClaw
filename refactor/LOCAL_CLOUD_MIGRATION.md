@@ -1,12 +1,14 @@
 # Local-to-Cloud Migration Plan (Vercel UI + Railway Gateway)
 
+> Policy alignment: this plan follows `NEVER_LOCAL.md`. Local runtime is out of scope for both production and testing.
+
 ## Scope
 
 Target architecture:
 
 - Frontend Control UI hosted on Vercel
 - Gateway/backend hosted on Railway
-- Optional secondary Railway service for LLM endpoints/models
+- NoDramaLlama LLM service hosted on Railway (required, not optional)
 - No local gateway dependency
 
 ---
@@ -54,7 +56,7 @@ Target architecture:
    - Evidence:
      - Provider schema supports multiple providers/models: `src/config/types.models.ts:50-73`
      - Onboarding supports custom endpoint IDs: `docs/start/onboarding-overview.md:42-49`
-   - Impact: Secondary Railway LLM service with two models fits current design.
+   - Impact: Required Railway NoDramaLlama service with two models fits current design.
 
 ---
 
@@ -107,16 +109,16 @@ Do **not** rely on insecure or bypass flags in normal operation:
 - [ ] Verify `config.get` and `config.schema` succeed
 - [ ] Verify Channels tab no longer falls back to schema-unavailable behavior due auth/scope issues
 
-### E) Secondary Railway LLM Service (2-model setup)
+### E) Railway LLM Service (NoDramaLlama, required; 2-model setup)
 
-- [ ] Register the secondary service as an Ollama-native provider (`models.providers.ollama` recommended)
+- [ ] Register NoDramaLlama as an Ollama-native provider (`models.providers.ollama` recommended)
 - [ ] Add both models in provider config
 - [ ] Set agent default model primary + fallback list
 - [ ] Validate runtime failover path between model A and model B
 
 ### E.1) NoDramaLlama (Ollama-native) Mapping
 
-Use this when the secondary Railway service is the internal Ollama runtime at:
+Use this for the required internal NoDramaLlama Ollama runtime at:
 
 - `http://nodramallama-runtime:11434`
 

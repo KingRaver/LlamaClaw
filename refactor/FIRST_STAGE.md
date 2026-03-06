@@ -4,6 +4,8 @@
 > Track B: CHANNELS Phase 1 (Telegram + WhatsApp)
 >
 > Reference: [STORAGE.md](./STORAGE.md) | [CHANNELS.md](./CHANNELS.md)
+>
+> Policy alignment: this plan follows `NEVER_LOCAL.md` (cloud-only execution; no local runtime preservation).
 
 ---
 
@@ -40,9 +42,9 @@
 - [ ] `resolveConfigPath()` in Railway mode: throw (no config file on Railway)
 - [ ] `resolveOAuthDir()` in Railway mode: throw (OAuth stored in DB)
 
-### A6 — Confirm local-only env vars are no-ops in Railway mode
+### A6 — Block legacy local-only env vars in Railway mode
 
-- [ ] `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR` — these are still read by `paths.ts` without any `isRailwayMode()` guard; they are effectively no-ops only because Railway won't have them set, not because the code skips them. Explicit guards still needed.
+- [ ] `LLAMACLAW_CONFIG_PATH`, `LLAMACLAW_HOME`, `LLAMACLAW_OAUTH_DIR` — these are still read by `paths.ts` without any `isRailwayMode()` guard. Add explicit Railway-mode guards so local-only path inputs are ignored by design.
 - [x] Keep `LLAMACLAW_STATE_DIR` — required for WhatsApp Baileys sessions on Railway Volume; `resolveStateDir()` correctly uses it in Railway mode (`src/config/paths.ts:89`)
 
 ---
