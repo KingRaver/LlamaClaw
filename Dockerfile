@@ -1,4 +1,4 @@
-FROM node:22-bookworm@sha256:20a424ecd1d2064a44e12fe287bf3dae443aab31dc5e0c0cb6c74bef9c78911c
+FROM node:22-bookworm@sha256:9059d9d7db987b86299e052ff6630cd95e5a770336967c21110e53289a877433
 
 # OCI base-image metadata for downstream image consumers.
 # If you change these annotations, also update:
